@@ -2,9 +2,9 @@
 chcp 936 >nul
 cd /d "%~dp0"
 set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
-echo ÕýÔÚ±àÒë ÐéÄâÎïÀíÊµÑéÊÒ ...
-"%CSC%" /nologo /target:winexe /codepage:65001 /optimize+ /define:PHYS_ONLY /win32icon:"app.ico" /out:"ÐéÄâÎïÀíÊµÑéÊÒ.exe" "src\Ui.cs" "src\Chem.cs" "src\Physics.cs" "src\PhysicsExtra.cs" "src\Custom.cs" "src\Tools.cs"
-if errorlevel 1 ( echo. & echo ±àÒëÊ§°Ü£¬Çë°ÑÉÏÃæµÄ±¨´í·¢¸øÖúÊÖ & pause & exit /b 1 )
-echo. & echo ±àÒë³É¹¦£¬ÕýÔÚÆô¶¯ ...
-start "" "ÐéÄâÎïÀíÊµÑéÊÒ.exe"
+echo ï¿½ï¿½ï¿½Ú±ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Êµï¿½ï¿½ï¿½ï¿½ ...
+"%CSC%" /nologo /target:winexe /codepage:65001 /optimize+ /define:PHYS_ONLY /win32icon:"app.ico" /out:"ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Êµï¿½ï¿½ï¿½ï¿½.exe" "src\Ui.cs" "src\Chem.cs" "src\Physics.cs" "src\PhysicsExtra.cs" "src\Custom.cs" "src\Tools.cs" "src\Bench.cs"
+if errorlevel 1 ( echo. & echo ï¿½ï¿½ï¿½ï¿½Ê§ï¿½Ü£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ & pause & exit /b 1 )
+echo. & echo ï¿½ï¿½ï¿½ï¿½É¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ...
+start "" "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Êµï¿½ï¿½ï¿½ï¿½.exe"
 timeout /t 2 >nul

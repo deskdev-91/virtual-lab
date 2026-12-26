@@ -209,7 +209,7 @@ namespace Lab
 #else
         public const string Mode = "both";
 #endif
-        public const string Ver = "1.2.0";
+        public const string Ver = "1.3.0";
         public static string Title
         {
             get { return Mode == "chem" ? "虚拟化学实验室" : Mode == "phys" ? "虚拟物理实验室" : "虚拟实验室"; }
@@ -244,6 +244,7 @@ namespace Lab
         bool shotMode = false;
 
         RectangleF ChemTabR, PhysTabR, CloseR, MinR;
+        RectangleF BenchR;
 
         [DllImport("user32.dll")]
         static extern bool ReleaseCapture();
@@ -284,6 +285,7 @@ namespace Lab
             if (dt > 0.05f) dt = 0.05f;
             if (View == "chem") Chem.Step(dt);
             else { Phys.Step(dt); PhysToolsStep(dt); }
+            if (BenchOn) BenchTick(dt);
             Invalidate(false);
         }
 
@@ -309,7 +311,8 @@ namespace Lab
             sliders.Clear();
             DrawBg(g);
             DrawHeader(g);
-            if (View == "chem") DrawChem(g);
+            if (BenchOn) DrawBench(g);
+            else if (View == "chem") DrawChem(g);
             else DrawPhys(g);
             if (edOpen) DrawEditor(g);
         }
@@ -416,6 +419,10 @@ namespace Lab
                 Gfx.TxtC(g, lb, Theme.F13B, Color.FromArgb(4, 18, 15), pill.X + pw / 2f, pill.Y + 11);
             }
 
+            // 空白实验台入口
+            BenchR = new RectangleF(W - 246, 17, 126, 38);
+            DrawBenchTab(g, BenchR);
+
             // 窗口按钮
             CloseR = new RectangleF(W - 56, 18, 36, 36);
             MinR = new RectangleF(W - 100, 18, 36, 36);
@@ -465,12 +472,43 @@ namespace Lab
             AddHit(r, "tab|" + (text.StartsWith("化学") ? "chem" : "phys"));
         }
 
+        void DrawBenchTab(Graphics g, RectangleF r)
+        {
+            bool hover = r.Contains(mouse);
+            if (BenchOn)
+            {
+                using (GraphicsPath p = Gfx.Round(r, 9))
+                {
+                    using (LinearGradientBrush b = new LinearGradientBrush(r, Color.FromArgb(240, 178, 96), Color.FromArgb(214, 138, 58), 45f))
+                        g.FillPath(b, p);
+                }
+                Gfx.TxtC(g, "空白实验台", Theme.F13B, Color.FromArgb(24, 14, 4), r.X + r.Width / 2f, r.Y + 11);
+            }
+            else
+            {
+                using (GraphicsPath p = Gfx.Round(r, 9))
+                {
+                    using (SolidBrush b = new SolidBrush(hover ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(16, 255, 255, 255)))
+                        g.FillPath(b, p);
+                    using (Pen pen = new Pen(hover ? Color.FromArgb(110, 240, 178, 96) : Color.FromArgb(40, 240, 178, 96), 1f))
+                        g.DrawPath(pen, p);
+                }
+                Gfx.TxtC(g, "空白实验台", Theme.F13, hover ? Color.FromArgb(240, 200, 140) : Color.FromArgb(190, 206, 222, 238), r.X + r.Width / 2f, r.Y + 11);
+            }
+            AddHit(r, "bench|toggle");
+        }
+
         void DoAction(string act)
         {
             string[] parts = act.Split('|');
             string kind = parts[0];
             string arg = parts.Length > 1 ? parts[1] : "";
             if (kind == "tab") { View = arg; Phys.Running = true; }
+            else if (kind == "bench") BenchToggle();
+            else if (kind == "bplace") { if (!BenchOn) BenchOn = true; BenchPlace(arg); }
+            else if (kind == "bfill") BenchFill();
+            else if (kind == "bclear") BenchClear();
+            else if (kind == "bsave") BenchSave();
             else if (kind == "reagent") Chem.Add(arg);
             else if (kind == "wash") Chem.Wash();
             else if (kind == "stir") Chem.DoStir();
@@ -511,12 +549,14 @@ namespace Lab
             if (MinR.Contains(e.Location)) { WindowState = FormWindowState.Minimized; return; }
             if (ChemTabR.Contains(e.Location)) { DoAction("tab|chem"); return; }
             if (PhysTabR.Contains(e.Location)) { DoAction("tab|phys"); return; }
+            if (BenchR.Contains(e.Location)) { DoAction("bench|toggle"); return; }
             if (e.Y < 72)
             {
                 ReleaseCapture();
                 SendMessage(Handle, 0xA1, (IntPtr)0x2, IntPtr.Zero);
                 return;
             }
+            if (BenchOn) { BenchMouseDown(e.Location); return; }
             foreach (SliderDef s in sliders)
             {
                 if (s.Track.Contains(e.Location))
@@ -537,6 +577,7 @@ namespace Lab
         {
             base.OnMouseMove(e);
             mouse = e.Location;
+            if (BenchOn) { BenchMouseMove(e.Location); Invalidate(false); return; }
             if (drag != null) SetSliderFromX(drag, e.X);
             Invalidate(false);
         }
@@ -544,6 +585,7 @@ namespace Lab
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (BenchOn) BenchMouseUp();
             drag = null;
         }
 
@@ -604,6 +646,7 @@ namespace Lab
                 if (keyData == Keys.Escape) { CloseEditor(); return true; }
                 return base.ProcessCmdKey(ref msg, keyData);
             }
+            if (keyData == Keys.B) { BenchToggle(); return true; }
             if (keyData == Keys.D1 && Build.Mode == "both") { DoAction("tab|chem"); return true; }
             if (keyData == Keys.D2 && Build.Mode == "both") { DoAction("tab|phys"); return true; }
             if (keyData == Keys.Space) { if (View == "phys") { DoAction("play"); return true; } }
@@ -657,6 +700,22 @@ namespace Lab
         {
             shotMode = true;
             timer.Stop();
+            if (mode == "bench" || mode == "bench-fill")
+            {
+                BenchOn = true;
+                bItems.Clear();
+                bTipT = 0;
+                if (mode == "bench-fill")
+                {
+                    BenchFill();
+                    bTipT = 0;
+                    if (bItems.Count > 14) bItems[14].On = true;
+                    if (bItems.Count > 3) bItems[3].V = 12.4f;
+                    if (bItems.Count > 2) bItems[2].V = 76f;
+                    bThermo = 31.5f;
+                }
+                return;
+            }
             if (mode == "edit-reagent" || mode == "edit-preset")
             {
                 View = mode == "edit-reagent" ? "chem" : "phys";
