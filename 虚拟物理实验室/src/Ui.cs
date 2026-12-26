@@ -209,7 +209,7 @@ namespace Lab
 #else
         public const string Mode = "both";
 #endif
-        public const string Ver = "1.3.0";
+        public const string Ver = "1.4.0";
         public static string Title
         {
             get { return Mode == "chem" ? "虚拟化学实验室" : Mode == "phys" ? "虚拟物理实验室" : "虚拟实验室"; }
@@ -509,6 +509,8 @@ namespace Lab
             else if (kind == "bfill") BenchFill();
             else if (kind == "bclear") BenchClear();
             else if (kind == "bsave") BenchSave();
+            else if (kind == "btab") bTab = int.Parse(arg);
+            else if (kind == "bnew") OpenKit();
             else if (kind == "reagent") Chem.Add(arg);
             else if (kind == "wash") Chem.Wash();
             else if (kind == "stir") Chem.DoStir();
@@ -641,6 +643,11 @@ namespace Lab
                 Close();
                 return true;
             }
+            if (bkOpen)
+            {
+                if (keyData == Keys.Escape) { CloseKit(); return true; }
+                return base.ProcessCmdKey(ref msg, keyData);
+            }
             if (edOpen)
             {
                 if (keyData == Keys.Escape) { CloseEditor(); return true; }
@@ -700,9 +707,10 @@ namespace Lab
         {
             shotMode = true;
             timer.Stop();
-            if (mode == "bench" || mode == "bench-fill")
+            if (mode == "bench" || mode == "bench-fill" || mode.StartsWith("bench-"))
             {
                 BenchOn = true;
+                LoadKits();
                 bItems.Clear();
                 bTipT = 0;
                 if (mode == "bench-fill")
@@ -713,6 +721,39 @@ namespace Lab
                     if (bItems.Count > 3) bItems[3].V = 12.4f;
                     if (bItems.Count > 2) bItems[2].V = 76f;
                     bThermo = 31.5f;
+                    return;
+                }
+                if (mode == "bench") return;
+                if (mode == "bench-glass") bTab = 0;
+                else if (mode == "bench-heat") bTab = 1;
+                else if (mode == "bench-meas") bTab = 2;
+                else if (mode == "bench-power") bTab = 3;
+                else bTab = 4;
+                if (mode == "bench-kit" || mode == "bench-new")
+                {
+                    if (bKit.Count == 0)
+                    {
+                        bKit.Add(new CustomKit("大号烧杯", 0, 0));
+                        bKit.Add(new CustomKit("我的装置", 1, 6));
+                        bKit.Add(new CustomKit("样品盒", 2, 2));
+                    }
+                    if (mode == "bench-kit")
+                    {
+                        bItems.Add(new BenchItem("u:大号烧杯", 0.30f, 0.58f));
+                        bItems.Add(new BenchItem("u:我的装置", 0.50f, 0.58f));
+                        bItems.Add(new BenchItem("u:样品盒", 0.70f, 0.58f));
+                        BenchTip("自建器材已摆上台面");
+                        bTipT = 0;
+                    }
+                    else bkOpen = true;
+                    return;
+                }
+                string[] pk = Kits[bTab];
+                for (int i = 0; i < pk.Length; i++)
+                {
+                    BenchItem bi = new BenchItem(pk[i], 0.10f + (i % 7) * 0.135f, i < 7 ? 0.44f : 0.76f);
+                    if (bi.Type == "thermo") bi.V = 24f;
+                    bItems.Add(bi);
                 }
                 return;
             }

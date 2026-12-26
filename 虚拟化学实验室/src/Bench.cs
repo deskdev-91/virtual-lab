@@ -31,32 +31,42 @@ namespace Lab
         float bTipT;
         float bRoom = 24f, bThermo = 24f;
 
-        static readonly string[] KitA = { "beaker", "flask", "tube", "cylinder", "dish", "funnel", "paper", "rod", "dropper", "wash" };
-        static readonly string[] KitB = { "lamp", "tripod", "scale", "weight", "ruler", "stopwatch", "force", "thermo", "ph", "spoon" };
-
-        static string KitName(string t)
+        static readonly string[][] Kits = new string[][]
         {
-            if (t == "beaker") return "烧杯";
-            if (t == "flask") return "锥形瓶";
-            if (t == "tube") return "试管";
-            if (t == "cylinder") return "量筒";
-            if (t == "dish") return "蒸发皿";
-            if (t == "funnel") return "漏斗";
-            if (t == "paper") return "滤纸";
-            if (t == "rod") return "玻璃棒";
-            if (t == "dropper") return "胶头滴管";
-            if (t == "wash") return "洗瓶";
-            if (t == "lamp") return "酒精灯";
-            if (t == "tripod") return "三脚架";
-            if (t == "scale") return "托盘天平";
-            if (t == "weight") return "砝码";
-            if (t == "ruler") return "刻度尺";
-            if (t == "stopwatch") return "秒表";
-            if (t == "force") return "测力计";
-            if (t == "thermo") return "温度计";
-            if (t == "ph") return "pH 试纸";
-            if (t == "spoon") return "药匙";
-            return t;
+            new string[] { "beaker", "flask", "tube", "cylinder", "dish", "funnel", "paper", "rod", "dropper", "wash", "sep", "vol", "pip", "petri" },
+            new string[] { "lamp", "tripod", "stand", "net", "clamp", "crucible", "tongs", "burnspoon" },
+            new string[] { "ruler", "stopwatch", "force", "thermo", "ph", "spoon", "caliper", "voltmeter", "ammeter", "ticker", "scale", "weight" },
+            new string[] { "spring", "hook", "cart", "ramp", "pulley", "battery", "switch", "wire", "resistor", "lens", "laser", "prism", "gasjar" },
+            new string[0]
+        };
+        static readonly string[] KitTitles = { "玻璃", "加热", "测量", "力电", "自建" };
+        static readonly string[] KitFull = { "玻璃器皿", "加热支撑", "测量读数", "力电光学", "自建器材" };
+        public int bTab;
+
+        static readonly Dictionary<string, string> KitDict = new Dictionary<string, string>
+        {
+            {"beaker","烧杯"},{"flask","锥形瓶"},{"tube","试管"},{"cylinder","量筒"},{"dish","蒸发皿"},
+            {"funnel","漏斗"},{"paper","滤纸"},{"rod","玻璃棒"},{"dropper","胶头滴管"},{"wash","洗瓶"},
+            {"sep","分液漏斗"},{"vol","容量瓶"},{"pip","移液管"},{"petri","培养皿"},
+            {"lamp","酒精灯"},{"tripod","三脚架"},{"stand","铁架台"},{"net","石棉网"},{"clamp","试管夹"},
+            {"crucible","坩埚"},{"tongs","坩埚钳"},{"burnspoon","燃烧匙"},
+            {"scale","托盘天平"},{"weight","砝码"},{"ruler","刻度尺"},{"stopwatch","秒表"},{"force","测力计"},
+            {"thermo","温度计"},{"ph","pH 试纸"},{"spoon","药匙"},{"caliper","游标卡尺"},
+            {"voltmeter","电压表"},{"ammeter","电流表"},{"ticker","打点计时器"},
+            {"spring","弹簧"},{"hook","钩码"},{"cart","小车"},{"ramp","斜面"},{"pulley","滑轮"},
+            {"battery","电池"},{"switch","开关"},{"wire","导线"},{"resistor","电阻"},{"lens","凸透镜"},
+            {"laser","激光笔"},{"prism","棱镜"},{"gasjar","集气瓶"}
+        };
+
+        string KitName(string t)
+        {
+            if (t != null && t.StartsWith("u:"))
+            {
+                CustomKit ck = FindKit(t.Substring(2));
+                return ck == null ? t.Substring(2) : ck.Name;
+            }
+            string v;
+            return KitDict.TryGetValue(t, out v) ? v : t;
         }
 
         void BenchTip(string s) { bTip = s; bTipT = 3.2f; }
@@ -64,7 +74,7 @@ namespace Lab
         public void BenchToggle()
         {
             BenchOn = !BenchOn;
-            if (BenchOn && bItems.Count == 0) LoadBench();
+            if (BenchOn) { LoadKits(); if (bItems.Count == 0) LoadBench(); }
             BenchTip(BenchOn ? "空白实验台：左边点器材，放上台面就能用" : "已回到原实验台");
             Invalidate();
         }
@@ -161,6 +171,257 @@ namespace Lab
             catch { }
         }
 
+        /* ---------------- 自建器材 ---------------- */
+        public class CustomKit
+        {
+            public string Name;
+            public int Shape;   // 0 杯 1 瓶 2 盒 3 棒 4 球 5 板
+            public int Color;
+            public CustomKit(string n, int s, int c) { Name = n; Shape = s; Color = c; }
+        }
+        List<CustomKit> bKit = new List<CustomKit>();
+        bool bkOpen, bkLoaded;
+        int bkShape, bkColor;
+        TextBox bkName;
+        List<Hit> bkHits = new List<Hit>();
+        string bkTip = "";
+
+        static readonly string[] ShapeNames = { "杯", "瓶", "盒", "棒", "球", "板" };
+
+        string KitFile { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "bench-kit.txt"); } }
+
+        void LoadKits()
+        {
+            if (bkLoaded) return;
+            bkLoaded = true;
+            try
+            {
+                if (!File.Exists(KitFile)) return;
+                foreach (string ln in File.ReadAllLines(KitFile, Encoding.UTF8))
+                {
+                    if (string.IsNullOrEmpty(ln)) continue;
+                    string[] f = ln.Split('|');
+                    if (f[0] != "K" || f.Length < 4) continue;
+                    int sp, cp;
+                    if (!int.TryParse(f[2], out sp) || !int.TryParse(f[3], out cp)) continue;
+                    bKit.Add(new CustomKit(f[1], sp, cp));
+                }
+            }
+            catch { }
+        }
+
+        void SaveKits()
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(KitFile);
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                StringBuilder sb = new StringBuilder();
+                foreach (CustomKit ck in bKit) sb.AppendLine("K|" + ck.Name + "|" + ck.Shape + "|" + ck.Color);
+                File.WriteAllText(KitFile, sb.ToString(), Encoding.UTF8);
+            }
+            catch { }
+        }
+
+        CustomKit FindKit(string name)
+        {
+            foreach (CustomKit ck in bKit) if (ck.Name == name) return ck;
+            return null;
+        }
+
+        void OpenKit()
+        {
+            LoadKits();
+            bkOpen = true;
+            bkShape = 0; bkColor = 1;
+            if (bkName == null)
+            {
+                bkName = new TextBox();
+                bkName.Font = new Font("Microsoft YaHei UI", 11f);
+                bkName.BackColor = Color.FromArgb(18, 26, 38);
+                bkName.ForeColor = Color.FromArgb(226, 238, 248);
+                bkName.BorderStyle = BorderStyle.FixedSingle;
+                Controls.Add(bkName);
+            }
+            bkName.Clear();
+            bkName.Visible = true;
+            bkName.Focus();
+            Invalidate();
+        }
+
+        void CloseKit()
+        {
+            bkOpen = false;
+            if (bkName != null) bkName.Visible = false;
+            Invalidate();
+        }
+
+        void SaveNewKit()
+        {
+            string nm = bkName == null ? "" : bkName.Text.Trim();
+            if (nm.Length == 0) { bkTip = "先给器材起个名字"; return; }
+            foreach (char ch in nm) if ("|".IndexOf(ch) >= 0) { bkTip = "名字里不能有竖线 |"; return; }
+            if (FindKit(nm) != null) { bkTip = "这个名字已经有了"; return; }
+            bKit.Add(new CustomKit(nm, bkShape, bkColor));
+            SaveKits();
+            bTab = 4;
+            CloseKit();
+            BenchTip("已添加自建器材「" + nm + "」，点它能放上台面");
+        }
+
+        void DrawKitEditor(Graphics g)
+        {
+            bkHits.Clear();
+            using (SolidBrush dim = new SolidBrush(Color.FromArgb(150, 4, 8, 14))) g.FillRectangle(dim, 0, 0, W, H);
+            RectangleF r = new RectangleF((W - 600) / 2f, (H - 380) / 2f, 600, 380);
+            using (GraphicsPath p = Gfx.Round(r, 18))
+            {
+                using (LinearGradientBrush b = new LinearGradientBrush(r, Color.FromArgb(24, 30, 42), Color.FromArgb(14, 18, 28), 90f)) g.FillPath(b, p);
+                using (Pen pen = new Pen(Color.FromArgb(60, 255, 255, 255), 1.2f)) g.DrawPath(pen, p);
+            }
+            Gfx.Txt(g, "自建器材", Theme.F15B, Theme.Text, r.X + 28, r.Y + 22);
+            Gfx.Txt(g, "起个名字、挑外形和颜色，保存后就能像内置器材一样摆上台面", Theme.F10, Color.FromArgb(150, 180, 200, 222), r.X + 29, r.Y + 50);
+
+            Gfx.Txt(g, "名称", Theme.F11, Color.FromArgb(180, 200, 218, 236), r.X + 28, r.Y + 88);
+            RectangleF box = new RectangleF(r.X + 28, r.Y + 108, 300, 32);
+            BoxHint(g, box, "例如：大号烧杯 / 我的装置", bkName != null && bkName.Visible);
+            PlaceBox(bkName, box);
+
+            Gfx.Txt(g, "外形", Theme.F11, Color.FromArgb(180, 200, 218, 236), r.X + 28, r.Y + 158);
+            for (int i = 0; i < ShapeNames.Length; i++)
+            {
+                RectangleF c = new RectangleF(r.X + 28 + i * 70, r.Y + 178, 62, 30);
+                bool act = bkShape == i;
+                using (GraphicsPath p = Gfx.Round(c, 7))
+                {
+                    using (SolidBrush b = new SolidBrush(act ? Color.FromArgb(90, 125, 240, 224) : (c.Contains(mouse) ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(12, 255, 255, 255))))
+                        g.FillPath(b, p);
+                    using (Pen pen = new Pen(act ? Color.FromArgb(160, 125, 240, 224) : Color.FromArgb(24, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                }
+                Gfx.TxtC(g, ShapeNames[i], Theme.F11, act ? Theme.Text : Theme.Dim, c.X + c.Width / 2f, c.Y + 7);
+                bkHits.Add(new Hit(c, "kshape|" + i));
+            }
+
+            Gfx.Txt(g, "颜色", Theme.F11, Color.FromArgb(180, 200, 218, 236), r.X + 28, r.Y + 222);
+            for (int i = 0; i < Pal.Length; i++)
+            {
+                RectangleF c = new RectangleF(r.X + 28 + i * 44, r.Y + 242, 34, 34);
+                using (GraphicsPath p = Gfx.Round(c, 8)) { using (SolidBrush b = new SolidBrush(Pal[i])) g.FillPath(b, p); }
+                if (bkColor == i)
+                    using (Pen pen = new Pen(Color.FromArgb(230, 255, 255, 255), 2f))
+                    using (GraphicsPath p = Gfx.Round(c, 8)) g.DrawPath(pen, p);
+                bkHits.Add(new Hit(c, "kcolor|" + i));
+            }
+
+            // 预览
+            RectangleF pv = new RectangleF(r.Right - 190, r.Y + 96, 160, 180);
+            using (GraphicsPath p = Gfx.Round(pv, 12))
+            {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(14, 255, 255, 255))) g.FillPath(b, p);
+                using (Pen pen = new Pen(Color.FromArgb(26, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+            }
+            CustomKit prev = new CustomKit("预览", bkShape, bkColor);
+            BenchShapeArt(g, prev, pv.X + pv.Width / 2f, pv.Bottom - 40, 1f);
+            Gfx.TxtC(g, "预览", Theme.F9, Color.FromArgb(120, 160, 185, 208), pv.X + pv.Width / 2f, pv.Y + 12);
+
+            RectangleF ok = new RectangleF(r.X + 28, r.Bottom - 62, 150, 36);
+            RectangleF no = new RectangleF(r.X + 188, r.Bottom - 62, 100, 36);
+            GhostButton(g, ok, "保存并上架", ok.Contains(mouse), true, Theme.F12);
+            bkHits.Add(new Hit(ok, "ksave|"));
+            GhostButton(g, no, "取消", no.Contains(mouse), false, Theme.F12);
+            bkHits.Add(new Hit(no, "kcancel|"));
+
+            if (bkTip.Length > 0)
+                Gfx.Txt(g, bkTip, Theme.F10, Color.FromArgb(240, 176, 120), r.X + 306, r.Bottom - 54);
+        }
+
+        void HandleKitClick(Point p)
+        {
+            for (int i = bkHits.Count - 1; i >= 0; i--)
+            {
+                if (!bkHits[i].R.Contains(p)) continue;
+                string[] f = bkHits[i].Act.Split('|');
+                if (f[0] == "kshape") bkShape = int.Parse(f[1]);
+                else if (f[0] == "kcolor") bkColor = int.Parse(f[1]);
+                else if (f[0] == "ksave") { SaveNewKit(); return; }
+                else if (f[0] == "kcancel") { CloseKit(); return; }
+                Invalidate();
+                return;
+            }
+        }
+
+        void BenchShapeArt(Graphics g, CustomKit ck, float cx, float cy, float s)
+        {
+            Color c = Pal[Math.Max(0, Math.Min(Pal.Length - 1, ck.Color))];
+            Color fill = Color.FromArgb(190, c);
+            Color edge = Color.FromArgb(230, Math.Min(255, c.R + 40), Math.Min(255, c.G + 40), Math.Min(255, c.B + 40));
+            using (SolidBrush b = new SolidBrush(fill))
+            using (Pen pen = new Pen(edge, 1.4f * s))
+            {
+                if (ck.Shape == 0)
+                {
+                    using (GraphicsPath p = new GraphicsPath())
+                    {
+                        p.AddLine(cx - 22 * s, cy - 60 * s, cx + 22 * s, cy - 60 * s);
+                        p.AddLine(cx + 22 * s, cy - 60 * s, cx + 18 * s, cy - 8 * s);
+                        p.AddBezier(cx + 18 * s, cy - 8 * s, cx + 17 * s, cy, cx + 10 * s, cy, cx + 6 * s, cy);
+                        p.AddLine(cx + 6 * s, cy, cx - 6 * s, cy);
+                        p.AddBezier(cx - 6 * s, cy, cx - 10 * s, cy, cx - 17 * s, cy, cx - 18 * s, cy - 8 * s);
+                        p.AddLine(cx - 18 * s, cy - 8 * s, cx - 22 * s, cy - 60 * s);
+                        p.CloseFigure();
+                        g.FillPath(b, p); g.DrawPath(pen, p);
+                    }
+                    using (Pen rp = new Pen(Color.FromArgb(230, 240, 248, 255), 2f * s))
+                    {
+                        g.DrawLine(rp, cx - 23 * s, cy - 60 * s, cx + 23 * s, cy - 60 * s);
+                        g.DrawArc(rp, cx + 16 * s, cy - 48 * s, 14 * s, 20 * s, 300, 170);
+                    }
+                }
+                else if (ck.Shape == 1)
+                {
+                    using (GraphicsPath p = new GraphicsPath())
+                    {
+                        p.AddLine(cx - 6 * s, cy - 62 * s, cx + 6 * s, cy - 62 * s);
+                        p.AddLine(cx + 6 * s, cy - 62 * s, cx + 6 * s, cy - 34 * s);
+                        p.AddLine(cx + 6 * s, cy - 34 * s, cx + 20 * s, cy);
+                        p.AddLine(cx + 20 * s, cy, cx - 20 * s, cy);
+                        p.AddLine(cx - 20 * s, cy, cx - 6 * s, cy - 34 * s);
+                        p.AddLine(cx - 6 * s, cy - 34 * s, cx - 6 * s, cy - 62 * s);
+                        p.CloseFigure();
+                        g.FillPath(b, p); g.DrawPath(pen, p);
+                    }
+                }
+                else if (ck.Shape == 2)
+                {
+                    RectangleF r = new RectangleF(cx - 28 * s, cy - 44 * s, 56 * s, 44 * s);
+                    using (GraphicsPath p = Gfx.Round(r, 4 * s)) { g.FillPath(b, p); g.DrawPath(pen, p); }
+                    using (Pen rp = new Pen(Color.FromArgb(200, 235, 245, 252), 1.6f * s))
+                    {
+                        g.DrawLine(rp, r.X + 4 * s, r.Y + 12 * s, r.Right - 4 * s, r.Y + 12 * s);
+                        g.DrawLine(rp, r.X + 22 * s, r.Y + 12 * s, r.X + 22 * s, r.Y + 22 * s);
+                        g.DrawLine(rp, r.Right - 22 * s, r.Y + 12 * s, r.Right - 22 * s, r.Y + 22 * s);
+                        g.DrawLine(rp, r.X + 22 * s, r.Y + 22 * s, r.Right - 22 * s, r.Y + 22 * s);
+                    }
+                }
+                else if (ck.Shape == 3)
+                {
+                    using (Pen rp = new Pen(fill, 7 * s)) { rp.StartCap = LineCap.Round; rp.EndCap = LineCap.Round; g.DrawLine(rp, cx - 24 * s, cy - 6 * s, cx + 24 * s, cy - 46 * s); }
+                }
+                else if (ck.Shape == 4)
+                {
+                    g.FillEllipse(b, cx - 22 * s, cy - 44 * s, 44 * s, 44 * s);
+                    g.DrawEllipse(pen, cx - 22 * s, cy - 44 * s, 44 * s, 44 * s);
+                }
+                else
+                {
+                    RectangleF r = new RectangleF(cx - 30 * s, cy - 46 * s, 60 * s, 46 * s);
+                    using (GraphicsPath p = Gfx.Round(r, 3 * s)) { g.FillPath(b, p); g.DrawPath(pen, p); }
+                    using (Pen rp = new Pen(Color.FromArgb(180, 20, 26, 34), 1.2f * s))
+                        for (int i = 1; i < 4; i++) g.DrawLine(rp, r.X + 4 * s, r.Y + i * 11 * s, r.Right - 4 * s, r.Y + i * 11 * s);
+                }
+            }
+        }
+
         void BenchItemClick(BenchItem it)
         {
             if (it.Type == "lamp") { it.On = !it.On; BenchTip(it.On ? "酒精灯已点燃" : "酒精灯已熄灭"); }
@@ -185,6 +446,7 @@ namespace Lab
 
         void BenchMouseDown(Point p)
         {
+            if (bkOpen) { HandleKitClick(p); return; }
             bDownAt = p;
             bMoved = false;
             for (int i = hits.Count - 1; i >= 0; i--)
@@ -236,25 +498,64 @@ namespace Lab
             RectangleF right = new RectangleF(center.Right + 16, top, 328, bottom - top);
 
             Panel(g, left);
-            PanelHeader(g, left, "器材库", bItems.Count + " 件");
+            PanelHeader(g, left, "器材库", "点卡片上台面");
             float cx = left.X + 12, cy = left.Y + 54;
-            Gfx.Txt(g, "玻璃器皿", Theme.F10, Theme.Dim2, cx, cy);
-            cy += 20;
-            for (int i = 0; i < KitA.Length; i++)
+
+            // 分类页签
+            float tw = 46f, tg = 4f;
+            for (int i = 0; i < KitTitles.Length; i++)
             {
-                float col = i % 2, rowi = i / 2;
-                RectangleF card = new RectangleF(left.X + 12 + col * 124, cy + rowi * 68, 116, 60);
-                BenchKitCard(g, card, KitA[i]);
+                RectangleF tr = new RectangleF(left.X + 12 + i * (tw + tg), cy, tw, 26);
+                bool act = bTab == i;
+                using (GraphicsPath p = Gfx.Round(tr, 7))
+                {
+                    if (act)
+                    {
+                        using (LinearGradientBrush b = new LinearGradientBrush(tr, Color.FromArgb(87, 227, 208), Color.FromArgb(62, 198, 180), 45f))
+                            g.FillPath(b, p);
+                    }
+                    else
+                    {
+                        using (SolidBrush b = new SolidBrush(tr.Contains(mouse) ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(12, 255, 255, 255)))
+                            g.FillPath(b, p);
+                    }
+                }
+                Gfx.TxtC(g, KitTitles[i], Theme.F9, act ? Color.FromArgb(4, 18, 15) : Color.FromArgb(180, 198, 216, 234), tr.X + tw / 2f, tr.Y + 6);
+                AddHit(tr, "btab|" + i);
             }
-            cy += 5 * 68 + 14;
-            Gfx.Txt(g, "加热 · 测量 · 取用", Theme.F10, Theme.Dim2, cx, cy);
-            cy += 20;
-            for (int i = 0; i < KitB.Length; i++)
+            cy += 38;
+            string[] kit = Kits[bTab];
+            if (bTab == 4)
             {
-                float col = i % 2, rowi = i / 2;
-                RectangleF card = new RectangleF(left.X + 12 + col * 124, cy + rowi * 68, 116, 60);
-                BenchKitCard(g, card, KitB[i]);
+                RectangleF add = new RectangleF(left.X + 12, cy, 244, 40);
+                using (GraphicsPath p = Gfx.Round(add, 9))
+                {
+                    using (SolidBrush b = new SolidBrush(add.Contains(mouse) ? Color.FromArgb(40, 240, 178, 96) : Color.FromArgb(16, 240, 178, 96)))
+                        g.FillPath(b, p);
+                    using (Pen pen = new Pen(Color.FromArgb(120, 240, 178, 96), 1f)) g.DrawPath(pen, p);
+                }
+                Gfx.TxtC(g, "＋ 自建器材（自己命名、自己选外形）", Theme.F10, Color.FromArgb(240, 200, 140), add.X + add.Width / 2f, add.Y + 11);
+                AddHit(add, "bnew");
+                cy += 50;
+                for (int i = 0; i < bKit.Count; i++)
+                {
+                    float col = i % 2, rowi = i / 2;
+                    RectangleF card = new RectangleF(left.X + 12 + col * 124, cy + rowi * 64, 116, 58);
+                    BenchKitCard(g, card, "u:" + bKit[i].Name);
+                }
             }
+            else
+            {
+                for (int i = 0; i < kit.Length; i++)
+                {
+                    float col = i % 2, rowi = i / 2;
+                    RectangleF card = new RectangleF(left.X + 12 + col * 124, cy + rowi * 64, 116, 58);
+                    BenchKitCard(g, card, kit[i]);
+                }
+            }
+            Gfx.Txt(g, bTab == 4 ? "自建器材存 data\\bench-kit.txt" :
+                (Kits[bTab].Length + " 件" + KitFull[bTab] + " · 共 " + (Kits[0].Length + Kits[1].Length + Kits[2].Length + Kits[3].Length) + " 件"),
+                Theme.F9, Color.FromArgb(120, 158, 182, 206), left.X + 14, left.Bottom - 26);
 
             // 台面
             bCanvas = new RectangleF(center.X + 18, center.Y + 56, center.Width - 36, center.Height - 132);
@@ -314,11 +615,12 @@ namespace Lab
             float rx = right.X + 16, ry = right.Y + 58;
             string[] tips = new string[]
             {
-                "器材分两组：玻璃器皿 / 加热·测量·取用。",
+                "四个页签：玻璃 / 加热 / 测量 / 力电",
                 "点一下卡片，器材就放上台面。",
                 "",
                 "按住 → 拖动摆位；位置可保存。",
                 "点一下 → 用起来：",
+                "「自建」页：起名、选外形、选色，自制器材",
                 "酒精灯：点燃 / 熄灭，温度计跟着升",
                 "秒表：开始 / 暂停，读数实时走",
                 "天平：配砝码，直接读克数",
@@ -354,6 +656,7 @@ namespace Lab
                 Gfx.TxtC(g, bTip, Theme.F11, Color.FromArgb((int)(230 * a), 242, 200, 120),
                     bCanvas.X + bCanvas.Width / 2f, bCanvas.Bottom + 6);
             }
+            if (bkOpen) DrawKitEditor(g);
         }
 
         float BenchWrap(Graphics g, string s, float x, float y, float w, Font f, Color c)
@@ -426,6 +729,18 @@ namespace Lab
 
         void BenchItemArt(Graphics g, BenchItem it, float cx, float cy, float s)
         {
+            if (it.Type != null && it.Type.StartsWith("u:"))
+            {
+                CustomKit ck = FindKit(it.Type.Substring(2));
+                if (ck != null) { BenchShapeArt(g, ck, cx, cy, s); }
+                else
+                {
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(190, 150, 168, 188)))
+                        g.FillEllipse(b, cx - 18 * s, cy - 36 * s, 36 * s, 36 * s);
+                }
+                if (s >= 0.95f) Gfx.TxtC(g, it.Type.Substring(2), Theme.F9, Color.FromArgb(150, 190, 208, 228), cx, cy + 20);
+                return;
+            }
             Color glass = Color.FromArgb(200, 214, 232, 244);
             Color water = Color.FromArgb(120, 120, 190, 236);
             using (Pen pen = new Pen(glass, 1.4f * s))
@@ -644,6 +959,251 @@ namespace Lab
                         g.DrawLine(sp, cx - 22 * s, cy - 54 * s, cx + 12 * s, cy - 14 * s);
                     }
                     g.FillEllipse(new SolidBrush(Color.FromArgb(200, 210, 226, 242)), cx + 6 * s, cy - 20 * s, 20 * s, 12 * s);
+                }
+                else if (it.Type == "sep")
+                {
+                    g.FillEllipse(gb, cx - 16 * s, cy - 82 * s, 32 * s, 32 * s);
+                    g.DrawEllipse(pen, cx - 16 * s, cy - 82 * s, 32 * s, 32 * s);
+                    g.DrawLine(pen, cx - 16 * s, cy - 68 * s, cx + 16 * s, cy - 68 * s);
+                    g.DrawLine(pen, cx, cy - 50 * s, cx, cy - 30 * s);
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(210, 200, 218, 236)), cx - 5 * s, cy - 34 * s, 10 * s, 8 * s);
+                    g.DrawLine(pen, cx, cy - 26 * s, cx, cy);
+                }
+                else if (it.Type == "vol")
+                {
+                    using (GraphicsPath p = new GraphicsPath())
+                    {
+                        p.AddLine(cx - 4 * s, cy - 92 * s, cx + 4 * s, cy - 92 * s);
+                        p.AddLine(cx + 4 * s, cy - 92 * s, cx + 4 * s, cy - 42 * s);
+                        p.AddBezier(cx + 4 * s, cy - 42 * s, cx + 26 * s, cy - 30 * s, cx + 22 * s, cy, cx, cy);
+                        p.AddBezier(cx, cy, cx - 22 * s, cy, cx - 26 * s, cy - 30 * s, cx - 4 * s, cy - 42 * s);
+                        p.AddLine(cx - 4 * s, cy - 42 * s, cx - 4 * s, cy - 92 * s);
+                        p.CloseFigure();
+                        g.FillPath(gb, p); g.DrawPath(pen, p);
+                    }
+                    g.FillEllipse(wb, cx - 16 * s, cy - 24 * s, 32 * s, 20 * s);
+                    g.DrawLine(pen, cx - 6 * s, cy - 62 * s, cx + 6 * s, cy - 62 * s);
+                }
+                else if (it.Type == "pip")
+                {
+                    using (Pen pp = new Pen(glass, 3.2f * s)) { pp.StartCap = LineCap.Round; pp.EndCap = LineCap.Round; g.DrawLine(pp, cx, cy - 86 * s, cx, cy); }
+                    g.FillEllipse(gb, cx - 7 * s, cy - 66 * s, 14 * s, 22 * s);
+                    g.DrawEllipse(pen, cx - 7 * s, cy - 66 * s, 14 * s, 22 * s);
+                    using (SolidBrush rb = new SolidBrush(Color.FromArgb(200, 226, 84, 96))) g.FillEllipse(rb, cx - 6 * s, cy - 92 * s, 12 * s, 12 * s);
+                }
+                else if (it.Type == "petri")
+                {
+                    g.FillEllipse(gb, cx - 30 * s, cy - 30 * s, 60 * s, 26 * s);
+                    g.DrawEllipse(pen, cx - 30 * s, cy - 30 * s, 60 * s, 26 * s);
+                    g.DrawArc(pen, cx - 30 * s, cy - 40 * s, 60 * s, 26 * s, 180, 180);
+                    g.DrawLine(pen, cx - 30 * s, cy - 30 * s, cx - 30 * s, cy - 20 * s);
+                    g.DrawLine(pen, cx + 30 * s, cy - 30 * s, cx + 30 * s, cy - 20 * s);
+                }
+                else if (it.Type == "stand")
+                {
+                    using (Pen sp = new Pen(Color.FromArgb(220, 160, 176, 196), 3f * s))
+                    {
+                        g.DrawLine(sp, cx - 8 * s, cy - 4 * s, cx - 8 * s, cy - 104 * s);
+                        g.DrawLine(sp, cx - 8 * s, cy - 76 * s, cx + 30 * s, cy - 76 * s);
+                    }
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(220, 176, 192, 210)), cx - 34 * s, cy - 6 * s, 52 * s, 7 * s);
+                    using (Pen rp = new Pen(Color.FromArgb(220, 176, 194, 212), 2.4f * s))
+                        g.DrawEllipse(rp, cx + 12 * s, cy - 92 * s, 32 * s, 14 * s);
+                }
+                else if (it.Type == "net")
+                {
+                    RectangleF r = new RectangleF(cx - 30 * s, cy - 16 * s, 60 * s, 14 * s);
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(200, 120, 128, 138))) g.FillRectangle(b, r);
+                    using (Pen gp = new Pen(Color.FromArgb(160, 220, 226, 236), 1f))
+                        for (int i = 0; i <= 6; i++) g.DrawLine(gp, r.X + i * (r.Width / 6f), r.Y, r.X + i * (r.Width / 6f), r.Bottom);
+                }
+                else if (it.Type == "clamp")
+                {
+                    using (Pen sp = new Pen(Color.FromArgb(220, 170, 186, 204), 3f * s))
+                    {
+                        g.DrawLine(sp, cx - 34 * s, cy - 20 * s, cx + 8 * s, cy - 30 * s);
+                        g.DrawArc(sp, cx + 2 * s, cy - 44 * s, 22 * s, 22 * s, 200, 200);
+                    }
+                }
+                else if (it.Type == "crucible")
+                {
+                    using (GraphicsPath p = new GraphicsPath())
+                    {
+                        p.AddLine(cx - 24 * s, cy - 40 * s, cx + 24 * s, cy - 40 * s);
+                        p.AddLine(cx + 24 * s, cy - 40 * s, cx + 16 * s, cy);
+                        p.AddLine(cx + 16 * s, cy, cx - 16 * s, cy);
+                        p.AddLine(cx - 16 * s, cy, cx - 24 * s, cy - 40 * s);
+                        p.CloseFigure();
+                        using (SolidBrush cb = new SolidBrush(Color.FromArgb(200, 196, 200, 208))) g.FillPath(cb, p);
+                        g.DrawPath(pen, p);
+                    }
+                    g.DrawArc(pen, cx - 26 * s, cy - 52 * s, 52 * s, 18 * s, 180, 180);
+                }
+                else if (it.Type == "tongs")
+                {
+                    using (Pen tp = new Pen(Color.FromArgb(220, 176, 192, 210), 3f * s))
+                    {
+                        g.DrawLine(tp, cx - 34 * s, cy - 56 * s, cx + 10 * s, cy - 6 * s);
+                        g.DrawLine(tp, cx + 34 * s, cy - 56 * s, cx + 10 * s, cy - 6 * s);
+                    }
+                }
+                else if (it.Type == "burnspoon")
+                {
+                    using (Pen tp = new Pen(Color.FromArgb(220, 176, 192, 210), 3f * s))
+                        g.DrawLine(tp, cx - 30 * s, cy - 56 * s, cx + 14 * s, cy - 24 * s);
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(210, 196, 202, 212)), cx + 8 * s, cy - 26 * s, 22 * s, 12 * s);
+                }
+                else if (it.Type == "caliper")
+                {
+                    RectangleF r = new RectangleF(cx - 40 * s, cy - 14 * s, 80 * s, 10 * s);
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(220, 206, 214, 224)), r);
+                    g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
+                    using (Pen gp = new Pen(Color.FromArgb(160, 60, 70, 86), 1f))
+                        for (int i = 0; i <= 8; i++) g.DrawLine(gp, r.X + i * 10 * s, r.Y, r.X + i * 10 * s, r.Y + (i % 4 == 0 ? 7 * s : 4 * s));
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(230, 176, 192, 210)), cx - 6 * s, cy - 30 * s, 12 * s, 18 * s);
+                }
+                else if (it.Type == "voltmeter" || it.Type == "ammeter")
+                {
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(220, 24, 32, 44)), cx - 26 * s, cy - 60 * s, 52 * s, 52 * s);
+                    g.DrawEllipse(pen, cx - 26 * s, cy - 60 * s, 52 * s, 52 * s);
+                    Gfx.TxtC(g, it.Type == "voltmeter" ? "V" : "A", Theme.F13B, Color.FromArgb(230, 210, 228, 244), cx, cy - 46 * s);
+                    g.DrawLine(new Pen(Theme.Amber, 1.4f), cx, cy - 34 * s, cx + 8 * s, cy - 52 * s);
+                }
+                else if (it.Type == "ticker")
+                {
+                    RectangleF r = new RectangleF(cx - 30 * s, cy - 44 * s, 60 * s, 36 * s);
+                    using (GraphicsPath p = Gfx.Round(r, 5 * s))
+                    {
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(220, 60, 74, 92))) g.FillPath(b, p);
+                        g.DrawPath(pen, p);
+                    }
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(210, 226, 232, 240)), cx - 40 * s, cy - 22 * s, 26 * s, 14 * s);
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(220, 226, 84, 96)), cx + 14 * s, cy - 34 * s, 9 * s, 9 * s);
+                }
+                else if (it.Type == "spring")
+                {
+                    using (Pen sp = new Pen(Color.FromArgb(220, 208, 216, 228), 2f * s))
+                    {
+                        float y0 = cy - 20 * s;
+                        for (int i = 0; i < 6; i++)
+                            g.DrawLine(sp, cx + (i % 2 == 0 ? -12 : 12) * s, y0 - i * 10 * s, cx + (i % 2 == 0 ? 12 : -12) * s, y0 - (i + 1) * 10 * s);
+                    }
+                }
+                else if (it.Type == "hook")
+                {
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(220, 176, 192, 210)), cx - 16 * s, cy - 54 * s, 32 * s, 34 * s);
+                    g.DrawRectangle(pen, cx - 16 * s, cy - 54 * s, 32 * s, 34 * s);
+                    using (Pen hp = new Pen(Color.FromArgb(220, 200, 214, 230), 2.2f * s))
+                        g.DrawArc(hp, cx - 8 * s, cy - 20 * s, 16 * s, 18 * s, 0, 200);
+                }
+                else if (it.Type == "cart")
+                {
+                    using (GraphicsPath p = Gfx.Round(new RectangleF(cx - 32 * s, cy - 34 * s, 64 * s, 22 * s), 4 * s))
+                    {
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(220, 96, 158, 220))) g.FillPath(b, p);
+                        g.DrawPath(pen, p);
+                    }
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(230, 40, 50, 64)), cx - 22 * s, cy - 16 * s, 14 * s, 14 * s);
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(230, 40, 50, 64)), cx + 8 * s, cy - 16 * s, 14 * s, 14 * s);
+                }
+                else if (it.Type == "ramp")
+                {
+                    using (GraphicsPath p = new GraphicsPath())
+                    {
+                        p.AddLine(cx - 38 * s, cy, cx + 38 * s, cy);
+                        p.AddLine(cx + 38 * s, cy, cx + 38 * s, cy - 34 * s);
+                        p.CloseFigure();
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(200, 120, 140, 164))) g.FillPath(b, p);
+                        g.DrawPath(pen, p);
+                    }
+                }
+                else if (it.Type == "pulley")
+                {
+                    g.FillEllipse(gb, cx - 22 * s, cy - 76 * s, 44 * s, 44 * s);
+                    g.DrawEllipse(pen, cx - 22 * s, cy - 76 * s, 44 * s, 44 * s);
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(220, 190, 206, 222)), cx - 5 * s, cy - 59 * s, 10 * s, 10 * s);
+                    using (Pen sp = new Pen(Color.FromArgb(210, 176, 192, 210), 2.4f * s))
+                        g.DrawLine(sp, cx, cy - 88 * s, cx, cy - 100 * s);
+                    using (Pen wp = new Pen(Color.FromArgb(160, 226, 232, 240), 1.4f * s))
+                        g.DrawLine(wp, cx - 22 * s, cy - 56 * s, cx - 22 * s, cy - 6 * s);
+                }
+                else if (it.Type == "battery")
+                {
+                    RectangleF r = new RectangleF(cx - 30 * s, cy - 30 * s, 60 * s, 30 * s);
+                    using (GraphicsPath p = Gfx.Round(r, 4 * s))
+                    {
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(230, 76, 92, 112))) g.FillPath(b, p);
+                        g.DrawPath(pen, p);
+                    }
+                    Gfx.TxtC(g, "+", Theme.F12B, Color.FromArgb(240, 226, 84, 96), r.X + 10 * s, r.Y + 5 * s);
+                    Gfx.TxtC(g, "−", Theme.F12B, Color.FromArgb(230, 210, 228, 244), r.Right - 12 * s, r.Y + 5 * s);
+                }
+                else if (it.Type == "switch")
+                {
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(220, 70, 84, 104)), cx - 26 * s, cy - 12 * s, 52 * s, 12 * s);
+                    using (Pen sp = new Pen(Color.FromArgb(230, 220, 228, 238), 2.6f * s))
+                        g.DrawLine(sp, cx - 16 * s, cy - 12 * s, cx + 16 * s, cy - 30 * s);
+                    g.FillEllipse(new SolidBrush(Color.FromArgb(230, 226, 84, 96)), cx + 12 * s, cy - 16 * s, 8 * s, 8 * s);
+                }
+                else if (it.Type == "wire")
+                {
+                    using (Pen wp = new Pen(Color.FromArgb(230, 226, 140, 90), 2.2f * s))
+                    {
+                        wp.StartCap = LineCap.Round; wp.EndCap = LineCap.Round;
+                        g.DrawBezier(wp, cx - 34 * s, cy - 8 * s, cx - 12 * s, cy - 56 * s, cx + 12 * s, cy - 4 * s, cx + 34 * s, cy - 44 * s);
+                    }
+                }
+                else if (it.Type == "resistor")
+                {
+                    RectangleF r = new RectangleF(cx - 28 * s, cy - 32 * s, 56 * s, 20 * s);
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(230, 214, 200, 168))) g.FillRectangle(b, r);
+                    g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
+                    Color[] bands = { Color.FromArgb(226, 84, 96), Color.FromArgb(80, 96, 116), Color.FromArgb(232, 196, 86) };
+                    for (int i = 0; i < 3; i++)
+                        using (SolidBrush bb = new SolidBrush(Color.FromArgb(230, bands[i])))
+                            g.FillRectangle(bb, r.X + 12 * s + i * 9 * s, r.Y, 4 * s, r.Height);
+                }
+                else if (it.Type == "lens")
+                {
+                    using (GraphicsPath p = new GraphicsPath())
+                    {
+                        p.AddBezier(cx - 10 * s, cy - 40 * s, cx + 12 * s, cy - 26 * s, cx + 12 * s, cy - 8 * s, cx - 10 * s, cy);
+                        p.AddBezier(cx - 10 * s, cy, cx - 32 * s, cy - 8 * s, cx - 32 * s, cy - 26 * s, cx - 10 * s, cy - 40 * s);
+                        p.CloseFigure();
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(90, 160, 220, 240))) g.FillPath(b, p);
+                        g.DrawPath(pen, p);
+                    }
+                }
+                else if (it.Type == "laser")
+                {
+                    g.FillRectangle(new SolidBrush(Color.FromArgb(230, 60, 72, 92)), cx - 34 * s, cy - 26 * s, 44 * s, 14 * s);
+                    using (Pen lp = new Pen(Color.FromArgb(230, 226, 84, 96), 2f * s))
+                        g.DrawLine(lp, cx - 10 * s, cy - 19 * s, cx + 40 * s, cy - 19 * s);
+                }
+                else if (it.Type == "prism")
+                {
+                    using (GraphicsPath p = new GraphicsPath())
+                    {
+                        p.AddLine(cx - 26 * s, cy, cx + 26 * s, cy);
+                        p.AddLine(cx + 26 * s, cy, cx, cy - 46 * s);
+                        p.CloseFigure();
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(120, 210, 232, 244))) g.FillPath(b, p);
+                        g.DrawPath(pen, p);
+                    }
+                    using (Pen rp = new Pen(Color.FromArgb(220, 226, 84, 96), 1.4f))
+                        g.DrawLine(rp, cx + 8 * s, cy - 30 * s, cx + 40 * s, cy - 38 * s);
+                    using (Pen gp = new Pen(Color.FromArgb(220, 96, 210, 140), 1.4f))
+                        g.DrawLine(gp, cx + 10 * s, cy - 26 * s, cx + 42 * s, cy - 24 * s);
+                    using (Pen bp = new Pen(Color.FromArgb(220, 120, 160, 240), 1.4f))
+                        g.DrawLine(bp, cx + 12 * s, cy - 22 * s, cx + 42 * s, cy - 10 * s);
+                }
+                else if (it.Type == "gasjar")
+                {
+                    RectangleF b = new RectangleF(cx - 22 * s, cy - 62 * s, 44 * s, 62 * s);
+                    using (GraphicsPath p = Gfx.Round(b, 3 * s)) { g.FillPath(gb, p); g.DrawPath(pen, p); }
+                    g.FillRectangle(wb, b.X + 2 * s, b.Y + 34 * s, b.Width - 4 * s, b.Height - 36 * s);
+                    using (Pen cp = new Pen(Color.FromArgb(220, 226, 236, 246), 2f * s))
+                        g.DrawLine(cp, b.X - 6 * s, b.Y - 2 * s, b.Right + 6 * s, b.Y - 2 * s);
                 }
             }
 
