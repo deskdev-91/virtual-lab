@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -175,14 +175,14 @@ namespace Lab
             {
                 edName = new TextBox();
                 edName.Font = new Font("Microsoft YaHei UI", 11f);
-                edName.BackColor = Color.FromArgb(18, 26, 38);
-                edName.ForeColor = Color.FromArgb(226, 238, 248);
+                edName.BackColor = Theme.C(18, 26, 38);
+                edName.ForeColor = Theme.C(226, 238, 248);
                 edName.BorderStyle = BorderStyle.FixedSingle;
                 Controls.Add(edName);
                 edFormula = new TextBox();
                 edFormula.Font = new Font("Microsoft YaHei UI", 11f);
-                edFormula.BackColor = Color.FromArgb(18, 26, 38);
-                edFormula.ForeColor = Color.FromArgb(226, 238, 248);
+                edFormula.BackColor = Theme.C(18, 26, 38);
+                edFormula.ForeColor = Theme.C(226, 238, 248);
                 edFormula.BorderStyle = BorderStyle.FixedSingle;
                 Controls.Add(edFormula);
             }
@@ -209,10 +209,10 @@ namespace Lab
                 Color fill = accent ? Color.FromArgb(hov ? 120 : 84, tint.HasValue ? tint.Value : Theme.Mint)
                                     : Color.FromArgb(hov ? 26 : 12, 255, 255, 255);
                 using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, p);
-                using (Pen pen = new Pen(accent ? Color.FromArgb(150, tint.HasValue ? tint.Value : Theme.Mint) : Color.FromArgb(24, 255, 255, 255), 1f))
+                using (Pen pen = new Pen(accent ? Color.FromArgb(150, tint.HasValue ? tint.Value : Theme.Mint) : Theme.CA(24, 255, 255, 255), 1f))
                     g.DrawPath(pen, p);
             }
-            Gfx.TxtC(g, txt, Theme.F12, accent ? Color.FromArgb(240, 250, 252) : Theme.Dim, r.X + r.Width / 2f, r.Y + 9);
+            Gfx.TxtC(g, txt, Theme.F12, accent ? Theme.C(240, 250, 252) : Theme.Dim, r.X + r.Width / 2f, r.Y + 9);
         }
 
         void DrawEditor(Graphics g)
@@ -220,12 +220,12 @@ namespace Lab
             edHits.Clear();
             float w = 640, h = edKind == "preset" ? (250f + Math.Max(1, Math.Min(8, Store.Presets.Count)) * 38f) : 424f;
             edRect = new RectangleF((Wv - w) / 2f, (Hv - h) / 2f, w, h);
-            using (SolidBrush b = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) g.FillRectangle(b, 0, 0, Wv, Hv);
+            using (SolidBrush b = new SolidBrush(Theme.CA(150, 0, 0, 0))) g.FillRectangle(b, 0, 0, Wv, Hv);
             using (GraphicsPath p = Gfx.Round(edRect, 16))
             {
-                using (LinearGradientBrush b = new LinearGradientBrush(edRect, Color.FromArgb(20, 28, 40), Color.FromArgb(12, 18, 28), 90f))
+                using (LinearGradientBrush b = new LinearGradientBrush(edRect, Theme.C(20, 28, 40), Theme.C(12, 18, 28), 90f))
                     g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(46, 69, 214, 196), 1.2f)) g.DrawPath(pen, p);
+                using (Pen pen = new Pen(Theme.CA(46, 69, 214, 196), 1.2f)) g.DrawPath(pen, p);
             }
             float x = edRect.X + 28, y = edRect.Y + 20, cw = edRect.Width - 56;
             string title = edKind == "reagent" ? "自建实验试剂" : "我的实验";
@@ -280,11 +280,11 @@ namespace Lab
                 }
                 y += 40;
 
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(10, 255, 255, 255))) g.FillRectangle(b, x, y, cw, 40);
+                using (SolidBrush b = new SolidBrush(Theme.CA(10, 255, 255, 255))) g.FillRectangle(b, x, y, cw, 40);
                 string prev = "预览：";
                 if (edName != null && edName.Text.Length > 0) prev += edName.Text; else prev += "未命名试剂";
                 prev += edTarget < 0 ? "  ·  还没选反应对象，点右侧橙色按钮选择" : "  ·  与「" + ChemState.Reagents[edTarget].Name + "」混合 → 变色" + (edPrecip ? " + 沉淀" : "") + (edBub ? " + 气泡" : "") + (edHeat ? " + 放热" : "");
-                Gfx.Txt(g, prev, Theme.F11, Color.FromArgb(170, 125, 240, 224), x + 12, y + 12);
+                Gfx.Txt(g, prev, Theme.F11, Theme.CA(170, 125, 240, 224), x + 12, y + 12);
                 y += 52;
 
                 RectangleF bs = new RectangleF(edRect.Right - 260, edRect.Bottom - 52, 110, 32);
@@ -308,7 +308,7 @@ namespace Lab
                 Gfx.Txt(g, "已保存的实验（点击载入）", Theme.F11, Theme.Dim, x, y);
                 y += 24;
                 if (Store.Presets.Count == 0)
-                    Gfx.Txt(g, "还没有保存的实验。调好滑块后在上面命名并点「保存当前参数」。", Theme.F11, Color.FromArgb(120, 150, 170, 195), x, y + 8);
+                    Gfx.Txt(g, "还没有保存的实验。调好滑块后在上面命名并点「保存当前参数」。", Theme.F11, Theme.CA(120, 150, 170, 195), x, y + 8);
                 for (int i = 0; i < Store.Presets.Count && i < 8; i++)
                 {
                     Preset p = Store.Presets[i];
@@ -352,7 +352,7 @@ namespace Lab
             using (GraphicsPath p = Gfx.Round(r, 6))
             {
                 using (SolidBrush b = new SolidBrush(c)) g.FillPath(b, p);
-                using (Pen pen = new Pen(sel ? Color.White : Color.FromArgb(60, 255, 255, 255), sel ? 2f : 1f)) g.DrawPath(pen, p);
+                using (Pen pen = new Pen(sel ? Color.White : Theme.CA(60, 255, 255, 255), sel ? 2f : 1f)) g.DrawPath(pen, p);
             }
 
             edHits.Add(new Hit(r, act));
@@ -363,10 +363,10 @@ namespace Lab
             if (real) return;
             using (GraphicsPath p = Gfx.Round(r, 7))
             {
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(16, 255, 255, 255))) g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(34, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                using (SolidBrush b = new SolidBrush(Theme.CA(16, 255, 255, 255))) g.FillPath(b, p);
+                using (Pen pen = new Pen(Theme.CA(34, 255, 255, 255), 1f)) g.DrawPath(pen, p);
             }
-            Gfx.Txt(g, hint, Theme.F11, Color.FromArgb(110, 150, 168, 190), r.X + 9, r.Y + 6);
+            Gfx.Txt(g, hint, Theme.F11, Theme.CA(110, 150, 168, 190), r.X + 9, r.Y + 6);
         }
 
         void PlaceBox(TextBox tb, RectangleF r)

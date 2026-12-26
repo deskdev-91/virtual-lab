@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -89,12 +89,12 @@ namespace Lab
         public List<string> Contents = new List<string>();
         public HashSet<string> Used = new HashSet<string>();
         public HashSet<string> Triggered = new HashSet<string>();
-        public Color BaseColor = Color.FromArgb(206, 224, 234);
-        public Color DispColor = Color.FromArgb(206, 224, 234);
+        public Color BaseColor = Theme.C(206, 224, 234);
+        public Color DispColor = Theme.C(206, 224, 234);
         public float Level, Temp = 24, Bubbles, Precip, Steam, Pour, Stir, Time;
         public string PrecipHex = "#F2F5F6", Deposit, Gas;
         public float GasT;
-        public Color PourColor = Color.FromArgb(207, 227, 234);
+        public Color PourColor = Theme.C(207, 227, 234);
         public List<SolidP> Solids = new List<SolidP>();
         public List<BubbleP> BubblesArr = new List<BubbleP>();
         public List<SteamP> SteamArr = new List<SteamP>();
@@ -284,12 +284,12 @@ namespace Lab
             float ph = PH();
             if (Contents.Contains("litmus"))
             {
-                DispColor = ph < 5 ? Color.FromArgb(211, 74, 74) : ph > 8 ? Color.FromArgb(52, 102, 196) : Color.FromArgb(138, 95, 176);
+                DispColor = ph < 5 ? Theme.C(211, 74, 74) : ph > 8 ? Theme.C(52, 102, 196) : Theme.C(138, 95, 176);
                 return;
             }
             if (Contents.Contains("phenol"))
             {
-                DispColor = ph > 8.2f ? Color.FromArgb(226, 64, 140) : BaseColor;
+                DispColor = ph > 8.2f ? Theme.C(226, 64, 140) : BaseColor;
                 return;
             }
             DispColor = BaseColor;
@@ -298,7 +298,7 @@ namespace Lab
         public void Wash()
         {
             Contents.Clear(); Used.Clear(); Triggered.Clear();
-            BaseColor = Color.FromArgb(206, 224, 234);
+            BaseColor = Theme.C(206, 224, 234);
             DispColor = BaseColor;
             Level = 0; Temp = 24; Bubbles = 0; Precip = 0; Deposit = null;
             Steam = 0; Gas = null; GasT = 0; Pour = 0; Stir = 0;
@@ -456,8 +456,8 @@ namespace Lab
                 p.AddEllipse(70, BBottom - 12, 420, 74);
                 using (PathGradientBrush b = new PathGradientBrush(p))
                 {
-                    b.CenterColor = Color.FromArgb(26, 170, 200, 220);
-                    b.SurroundColors = new Color[] { Color.FromArgb(0, 170, 200, 220) };
+                    b.CenterColor = Theme.CA(26, 170, 200, 220);
+                    b.SurroundColors = new Color[] { Theme.CA(0, 170, 200, 220) };
                     b.CenterPoint = new PointF(280, BBottom + 25);
                     g.FillPath(b, p);
                 }
@@ -473,7 +473,7 @@ namespace Lab
                     using (PathGradientBrush b = new PathGradientBrush(p))
                     {
                         b.CenterColor = Color.FromArgb((int)(a * 255), 255, 176, 104);
-                        b.SurroundColors = new Color[] { Color.FromArgb(0, 255, 110, 50) };
+                        b.SurroundColors = new Color[] { Theme.CA(0, 255, 110, 50) };
                         b.CenterPoint = new PointF(280, BBottom - 20);
                         g.FillPath(b, p);
                     }
@@ -488,7 +488,7 @@ namespace Lab
                 {
                     b.InterpolationColors = new ColorBlend(3)
                     {
-                        Colors = new Color[] { Color.FromArgb(14, 210, 235, 245), Color.FromArgb(3, 210, 235, 245), Color.FromArgb(16, 210, 235, 245) },
+                        Colors = new Color[] { Theme.CA(14, 210, 235, 245), Theme.CA(3, 210, 235, 245), Theme.CA(16, 210, 235, 245) },
                         Positions = new float[] { 0f, 0.5f, 1f }
                     };
                     g.FillPath(b, p);
@@ -499,8 +499,8 @@ namespace Lab
             using (GraphicsPath p = new GraphicsPath())
             {
                 p.AddEllipse(280 - 88, BBottom - 17, 176, 22);
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(26, 205, 232, 244))) g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(70, 220, 242, 252), 1f)) g.DrawPath(pen, p);
+                using (SolidBrush b = new SolidBrush(Theme.CA(26, 205, 232, 244))) g.FillPath(b, p);
+                using (Pen pen = new Pen(Theme.CA(70, 220, 242, 252), 1f)) g.DrawPath(pen, p);
             }
 
             // 液体
@@ -533,7 +533,7 @@ namespace Lab
                     p.AddEllipse(280 - hw, topY - 5f, hw * 2, 10);
                     using (SolidBrush b = new SolidBrush(Gfx.A(Gfx.Mix(baseC, Color.White, 0.30f), la + 6)))
                         g.FillPath(b, p);
-                    using (Pen pen = new Pen(Color.FromArgb(105, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                    using (Pen pen = new Pen(Theme.CA(105, 255, 255, 255), 1f)) g.DrawPath(pen, p);
                 }
 
                 // 沉淀
@@ -573,7 +573,7 @@ namespace Lab
                 // 金属析出
                 if (Deposit != null)
                 {
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(215, 190, 92, 60)))
+                    using (SolidBrush b = new SolidBrush(Theme.CA(215, 190, 92, 60)))
                     {
                         for (int i = 0; i < 20; i++)
                         {
@@ -592,8 +592,8 @@ namespace Lab
                     cp.AddRectangle(new RectangleF(BLeft - 4, topY, BRight - BLeft + 8, BBottom - topY + 6));
                     g.SetClip(cp, CombineMode.Intersect);
                 }
-                using (SolidBrush fb = new SolidBrush(Color.FromArgb(76, 255, 255, 255)))
-                using (Pen sp = new Pen(Color.FromArgb(140, 255, 255, 255), 0.9f))
+                using (SolidBrush fb = new SolidBrush(Theme.CA(76, 255, 255, 255)))
+                using (Pen sp = new Pen(Theme.CA(140, 255, 255, 255), 0.9f))
                 {
                     foreach (BubbleP p in BubblesArr)
                     {
@@ -616,7 +616,7 @@ namespace Lab
 
             // 玻璃轮廓
             using (GraphicsPath p = BeakerPath())
-            using (Pen pen = new Pen(Color.FromArgb(140, 215, 240, 250), 2.2f))
+            using (Pen pen = new Pen(Theme.CA(140, 215, 240, 250), 2.2f))
                 g.DrawPath(pen, p);
 
             // 高光
@@ -626,7 +626,7 @@ namespace Lab
             {
                 b.InterpolationColors = new ColorBlend(3)
                 {
-                    Colors = new Color[] { Color.Transparent, Color.FromArgb(33, 255, 255, 255), Color.Transparent },
+                    Colors = new Color[] { Color.Transparent, Theme.CA(33, 255, 255, 255), Color.Transparent },
                     Positions = new float[] { 0f, 0.5f, 1f }
                 };
                 g.FillRectangle(b, BLeft, BTop, 42, BBottom - BTop);
@@ -635,7 +635,7 @@ namespace Lab
             {
                 b.InterpolationColors = new ColorBlend(2)
                 {
-                    Colors = new Color[] { Color.Transparent, Color.FromArgb(26, 255, 255, 255) },
+                    Colors = new Color[] { Color.Transparent, Theme.CA(26, 255, 255, 255) },
                     Positions = new float[] { 0f, 1f }
                 };
                 g.FillRectangle(b, BRight - 26, BTop, 28, BBottom - BTop);
@@ -646,9 +646,9 @@ namespace Lab
             using (GraphicsPath p = new GraphicsPath())
             {
                 p.AddEllipse(280 - (BRight - BLeft) / 2f, BTop - 9, BRight - BLeft, 18);
-                using (Pen pen = new Pen(Color.FromArgb(190, 225, 245, 252), 2.4f)) g.DrawPath(pen, p);
+                using (Pen pen = new Pen(Theme.CA(190, 225, 245, 252), 2.4f)) g.DrawPath(pen, p);
             }
-            using (Pen pen = new Pen(Color.FromArgb(170, 225, 245, 252), 2.2f))
+            using (Pen pen = new Pen(Theme.CA(170, 225, 245, 252), 2.2f))
             {
                 pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round;
                 g.DrawLine(pen, BRight - 1, BTop - 4, BRight + 9, BTop - 11);
@@ -660,7 +660,7 @@ namespace Lab
             {
                 GraphicsState ss = g.Save();
                 using (GraphicsPath bp = BeakerPath()) g.SetClip(bp, CombineMode.Intersect);
-                using (Pen sp = new Pen(Color.FromArgb(46, 255, 255, 255), 0.8f))
+                using (Pen sp = new Pen(Theme.CA(46, 255, 255, 255), 0.8f))
                 {
                     foreach (SolidP p in Solids)
                     {
@@ -673,15 +673,15 @@ namespace Lab
             }
 
             // 刻度
-            using (Pen pen = new Pen(Color.FromArgb(120, 255, 255, 255), 1.2f))
+            using (Pen pen = new Pen(Theme.CA(120, 255, 255, 255), 1.2f))
             {
                 int[] ticks = new int[] { 50, 100, 150, 200 };
                 for (int i = 0; i < ticks.Length; i++)
                 {
                     float y = BBottom - 12 - (ticks[i] / 250f) * (BBottom - BTop - 30);
                     g.DrawLine(pen, BRight - 4, y, BRight - 22 - (i % 2 == 0 ? 6 : 0), y);
-                    Gfx.TxtR(g, ticks[i].ToString(), Theme.M10, Color.FromArgb(90, 0, 0, 0), BRight - 27, y - 6);
-                    Gfx.TxtR(g, ticks[i].ToString(), Theme.M10, Color.FromArgb(150, 232, 244, 252), BRight - 28, y - 7);
+                    Gfx.TxtR(g, ticks[i].ToString(), Theme.M10, Theme.CA(90, 0, 0, 0), BRight - 27, y - 6);
+                    Gfx.TxtR(g, ticks[i].ToString(), Theme.M10, Theme.CA(150, 232, 244, 252), BRight - 28, y - 7);
                 }
             }
 
@@ -728,14 +728,14 @@ namespace Lab
             // 酒精灯
             if (HeatOn)
             {
-                using (Pen pen = new Pen(Color.FromArgb(150, 190, 210, 230), 2f))
+                using (Pen pen = new Pen(Theme.CA(150, 190, 210, 230), 2f))
                 {
                     g.DrawLine(pen, 246, BBottom + 4, 252, BBottom + 52);
                     g.DrawLine(pen, 314, BBottom + 4, 308, BBottom + 52);
                 }
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(40, 120, 160, 200)))
+                using (SolidBrush b = new SolidBrush(Theme.CA(40, 120, 160, 200)))
                     g.FillRectangle(b, 250, BBottom + 46, 60, 26);
-                using (Pen pen = new Pen(Color.FromArgb(120, 160, 190, 220), 1.4f))
+                using (Pen pen = new Pen(Theme.CA(120, 160, 190, 220), 1.4f))
                     g.DrawRectangle(pen, 250, BBottom + 46, 60, 26);
                 float fh = 20 + (float)Math.Sin(Time * 9f) * 4f;
                 using (GraphicsPath fp = new GraphicsPath())
@@ -744,19 +744,19 @@ namespace Lab
                     fp.AddBezier(280, BBottom - fh - 12, 292, BBottom - fh, 298, BBottom + 26, 280, BBottom + 46);
                     using (PathGradientBrush pb = new PathGradientBrush(fp))
                     {
-                        pb.CenterColor = Color.FromArgb(220, 255, 226, 150);
-                        pb.SurroundColors = new Color[] { Color.FromArgb(120, 255, 140, 60) };
+                        pb.CenterColor = Theme.CA(220, 255, 226, 150);
+                        pb.SurroundColors = new Color[] { Theme.CA(120, 255, 140, 60) };
                         g.FillPath(pb, fp);
                     }
                 }
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(90, 150, 200, 255)))
+                using (SolidBrush b = new SolidBrush(Theme.CA(90, 150, 200, 255)))
                     g.FillEllipse(b, 268, BBottom - 6, 24, 12);
             }
 
             // 滤纸与残渣
             if (Residue.Length > 0)
             {
-                using (Pen pen = new Pen(Color.FromArgb(150, 200, 220, 235), 1.3f))
+                using (Pen pen = new Pen(Theme.CA(150, 200, 220, 235), 1.3f))
                 {
                     g.DrawLine(pen, 430, 210, 512, 210);
                     g.DrawLine(pen, 470, 210, 470, 292);
@@ -767,21 +767,21 @@ namespace Lab
                     fp.AddLine(502, 214, 470, 286);
                     fp.AddLine(470, 286, 438, 214);
                     fp.CloseFigure();
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(46, 255, 255, 255))) g.FillPath(b, fp);
-                    using (Pen pen = new Pen(Color.FromArgb(110, 220, 236, 248), 1.2f)) g.DrawPath(pen, fp);
+                    using (SolidBrush b = new SolidBrush(Theme.CA(46, 255, 255, 255))) g.FillPath(b, fp);
+                    using (Pen pen = new Pen(Theme.CA(110, 220, 236, 248), 1.2f)) g.DrawPath(pen, fp);
                 }
                 for (int i = 0; i < 9; i++)
                 {
                     float rx = 452 + (i % 3) * 13f + (float)Math.Sin(i * 2.1) * 3f;
                     float ry = 250 + (i / 3) * 9f;
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(190, 150, 120, 96))) g.FillEllipse(b, rx, ry, 4.6f, 4.6f);
+                    using (SolidBrush b = new SolidBrush(Theme.CA(190, 150, 120, 96))) g.FillEllipse(b, rx, ry, 4.6f, 4.6f);
                 }
-                Gfx.TxtC(g, "滤纸 · 残渣", Theme.F9, Color.FromArgb(150, 190, 210, 230), 470, 300);
+                Gfx.TxtC(g, "滤纸 · 残渣", Theme.F9, Theme.CA(150, 190, 210, 230), 470, 300);
             }
             // 空杯提示
             if (Level < 0.002f && Solids.Count == 0)
             {
-                Gfx.TxtC(g, "从左侧试剂架点击试剂加入烧杯", Theme.F12, Color.FromArgb(66, 255, 255, 255), 280, BBottom + 46);
+                Gfx.TxtC(g, "从左侧试剂架点击试剂加入烧杯", Theme.F12, Theme.CA(66, 255, 255, 255), 280, BBottom + 46);
             }
         }
     }
@@ -822,7 +822,7 @@ namespace Lab
             }
 
             float noteY = y0 + rows * (ch + gap) + 4;
-            using (Pen p = new Pen(Color.FromArgb(22, 255, 255, 255)))
+            using (Pen p = new Pen(Theme.CA(22, 255, 255, 255)))
             {
                 p.DashStyle = DashStyle.Dash;
                 g.DrawLine(p, r.X + 14, noteY, r.Right - 14, noteY);
@@ -834,8 +834,8 @@ namespace Lab
             RectangleF bar = new RectangleF(r.X + 10, r.Bottom - 92, r.Width - 20, 78);
             using (GraphicsPath p = Gfx.Round(bar, 12))
             {
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(8, 255, 255, 255))) g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(18, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                using (SolidBrush b = new SolidBrush(Theme.CA(8, 255, 255, 255))) g.FillPath(b, p);
+                using (Pen pen = new Pen(Theme.CA(18, 255, 255, 255), 1f)) g.DrawPath(pen, p);
             }
             Gfx.Txt(g, ChemState.Reagents.Count + " 种试剂 · " + ChemState.Reactions.Count + " 组反应", Theme.F9, Theme.Dim, bar.X + 12, bar.Y + 9);
             RectangleF eb = new RectangleF(bar.X + 12, bar.Y + 30, bar.Width - 24, 34);
@@ -849,10 +849,10 @@ namespace Lab
             bool hover = r.Contains(mouse) && !used;
             using (GraphicsPath p = Gfx.Round(r, 11))
             {
-                Color fill = used ? Color.FromArgb(8, 255, 255, 255)
-                    : hover ? Color.FromArgb(30, 69, 214, 196) : Color.FromArgb(9, 255, 255, 255);
+                Color fill = used ? Theme.CA(8, 255, 255, 255)
+                    : hover ? Theme.CA(30, 69, 214, 196) : Theme.CA(9, 255, 255, 255);
                 using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, p);
-                Color border = hover ? Color.FromArgb(120, 69, 214, 196) : Color.FromArgb(20, 255, 255, 255);
+                Color border = hover ? Theme.CA(120, 69, 214, 196) : Theme.CA(20, 255, 255, 255);
                 using (Pen pen = new Pen(border, 1f)) g.DrawPath(pen, p);
             }
             int alpha = used ? 90 : 255;
@@ -869,10 +869,10 @@ namespace Lab
             RectangleF tr = new RectangleF(r.Right - 27, r.Y + 9, 18, 14);
             using (GraphicsPath p = Gfx.Round(tr, 4))
             {
-                using (SolidBrush b = new SolidBrush(used ? Color.FromArgb(30, 69, 214, 196) : Color.FromArgb(10, 255, 255, 255))) g.FillPath(b, p);
-                using (Pen pen = new Pen(used ? Color.FromArgb(90, 69, 214, 196) : Color.FromArgb(30, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                using (SolidBrush b = new SolidBrush(used ? Theme.CA(30, 69, 214, 196) : Theme.CA(10, 255, 255, 255))) g.FillPath(b, p);
+                using (Pen pen = new Pen(used ? Theme.CA(90, 69, 214, 196) : Theme.CA(30, 255, 255, 255), 1f)) g.DrawPath(pen, p);
             }
-            Gfx.TxtC(g, tag, Theme.F9, used ? Theme.Mint : Color.FromArgb(110, 255, 255, 255), tr.X + tr.Width / 2f, tr.Y + 1);
+            Gfx.TxtC(g, tag, Theme.F9, used ? Theme.Mint : Theme.CA(110, 255, 255, 255), tr.X + tr.Width / 2f, tr.Y + 1);
 
             AddHit(r, "reagent|" + rg.Id);
         }
@@ -889,7 +889,7 @@ namespace Lab
             bool reacting = Chem.Bubbles > 0.1f;
             if (Chem.Temp > 60) { badge = "HOT · " + Math.Round(Chem.Temp) + "℃"; bc = Theme.Amber; }
             else if (reacting) { badge = "REACTING"; bc = Theme.Mint; }
-            else if (Chem.Contents.Count > 0) { badge = "STANDING"; bc = Color.FromArgb(170, 255, 255, 255); }
+            else if (Chem.Contents.Count > 0) { badge = "STANDING"; bc = Theme.CA(170, 255, 255, 255); }
             float bw = g.MeasureString(badge, Theme.M10).Width + 22;
             RectangleF br = new RectangleF(r.Right - bw - 18, r.Y + 16, bw, 24);
             using (GraphicsPath p = Gfx.Round(br, 12))
@@ -909,8 +909,8 @@ namespace Lab
                 p.AddEllipse(area.X + area.Width / 2f - 210, area.Bottom - 150, 420, 200);
                 using (PathGradientBrush b = new PathGradientBrush(p))
                 {
-                    b.CenterColor = Color.FromArgb(22, 69, 214, 196);
-                    b.SurroundColors = new Color[] { Color.FromArgb(0, 69, 214, 196) };
+                    b.CenterColor = Theme.CA(22, 69, 214, 196);
+                    b.SurroundColors = new Color[] { Theme.CA(0, 69, 214, 196) };
                     b.CenterPoint = new PointF(area.X + area.Width / 2f, area.Bottom - 70);
                     g.FillPath(b, p);
                 }
@@ -941,7 +941,7 @@ namespace Lab
             AddHit(t3, "weigh");
             AddHit(t4, "clearres");
             if (Chem.ScaleRead.Length > 0)
-                Gfx.TxtC(g, "天平读数：" + Chem.ScaleRead, Theme.F11, Color.FromArgb(190, 242, 169, 59), r.X + r.Width / 2f, ty - 20);
+                Gfx.TxtC(g, "天平读数：" + Chem.ScaleRead, Theme.F11, Theme.CA(190, 242, 169, 59), r.X + r.Width / 2f, ty - 20);
 
             // 按钮
             float by = r.Bottom - 46;
@@ -971,14 +971,14 @@ namespace Lab
             string[] labels = new string[] { "温度", "酸碱度", "液位" };
             string[] vals = new string[] { ((int)Math.Round(Chem.Temp)).ToString(), Chem.PH().ToString("0.0"), ((int)Math.Round(Chem.Level * 250)).ToString() };
             string[] units = new string[] { "℃", "", "mL" };
-            Color[] vcol = new Color[] { Theme.Text, Chem.PH() < 6 ? Color.FromArgb(255, 157, 157) : Chem.PH() > 8 ? Color.FromArgb(143, 197, 255) : Theme.Text, Theme.Text };
+            Color[] vcol = new Color[] { Theme.Text, Chem.PH() < 6 ? Theme.C(255, 157, 157) : Chem.PH() > 8 ? Theme.C(143, 197, 255) : Theme.Text, Theme.Text };
             for (int i = 0; i < 3; i++)
             {
                 RectangleF c = new RectangleF(x + i * (cw + 7), y, cw, 54);
                 using (GraphicsPath p = Gfx.Round(c, 10))
                 {
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(9, 255, 255, 255))) g.FillPath(b, p);
-                    using (Pen pen = new Pen(Color.FromArgb(18, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                    using (SolidBrush b = new SolidBrush(Theme.CA(9, 255, 255, 255))) g.FillPath(b, p);
+                    using (Pen pen = new Pen(Theme.CA(18, 255, 255, 255), 1f)) g.DrawPath(pen, p);
                 }
                 Gfx.Txt(g, labels[i], Theme.F9, Theme.Dim, c.X + 9, c.Y + 8);
                 Gfx.Txt(g, vals[i], Theme.M16, vcol[i], c.X + 9, c.Y + 23);
@@ -995,7 +995,7 @@ namespace Lab
             {
                 RectangleF chip = new RectangleF(x, y, 72, 22);
                 using (GraphicsPath p = Gfx.Round(chip, 11))
-                using (Pen pen = new Pen(Color.FromArgb(30, 255, 255, 255), 1f))
+                using (Pen pen = new Pen(Theme.CA(30, 255, 255, 255), 1f))
                 {
                     pen.DashStyle = DashStyle.Dash;
                     g.DrawPath(pen, p);
@@ -1015,10 +1015,10 @@ namespace Lab
                     RectangleF chip = new RectangleF(cx, cy, tw, 22);
                     using (GraphicsPath p = Gfx.Round(chip, 11))
                     {
-                        using (SolidBrush b = new SolidBrush(Color.FromArgb(26, 69, 214, 196))) g.FillPath(b, p);
-                        using (Pen pen = new Pen(Color.FromArgb(70, 69, 214, 196), 1f)) g.DrawPath(pen, p);
+                        using (SolidBrush b = new SolidBrush(Theme.CA(26, 69, 214, 196))) g.FillPath(b, p);
+                        using (Pen pen = new Pen(Theme.CA(70, 69, 214, 196), 1f)) g.DrawPath(pen, p);
                     }
-                    Gfx.TxtEllipsis(g, txt, Theme.F10, Color.FromArgb(168, 240, 229), new RectangleF(chip.X + 8, chip.Y + 3, chip.Width - 14, 16));
+                    Gfx.TxtEllipsis(g, txt, Theme.F10, Theme.C(168, 240, 229), new RectangleF(chip.X + 8, chip.Y + 3, chip.Width - 14, 16));
                     cx += tw + 6;
                 }
                 y = cy + 30;
@@ -1034,14 +1034,14 @@ namespace Lab
             RectangleF eqR = new RectangleF(x, y, w, eqH);
             using (GraphicsPath p = Gfx.Round(eqR, 10))
             {
-                using (SolidBrush b = new SolidBrush(idle ? Color.FromArgb(6, 255, 255, 255) : Color.FromArgb(20, 139, 124, 246))) g.FillPath(b, p);
-                using (Pen pen = new Pen(idle ? Color.FromArgb(28, 255, 255, 255) : Color.FromArgb(72, 139, 124, 246), 1f))
+                using (SolidBrush b = new SolidBrush(idle ? Theme.CA(6, 255, 255, 255) : Theme.CA(20, 139, 124, 246))) g.FillPath(b, p);
+                using (Pen pen = new Pen(idle ? Theme.CA(28, 255, 255, 255) : Theme.CA(72, 139, 124, 246), 1f))
                 {
                     if (idle) pen.DashStyle = DashStyle.Dash;
                     g.DrawPath(pen, p);
                 }
             }
-            Gfx.Wrap(g, eq, Theme.M11, idle ? Theme.Dim : Color.FromArgb(207, 200, 255), eqR.X + 12, eqR.Y + 10, eqR.Width - 24, 6);
+            Gfx.Wrap(g, eq, Theme.M11, idle ? Theme.Dim : Theme.C(207, 200, 255), eqR.X + 12, eqR.Y + 10, eqR.Width - 24, 6);
             y = eqR.Bottom + 18;
 
             Gfx.Txt(g, "观察现象", Theme.F9, Theme.Dim, x, y);
@@ -1061,30 +1061,30 @@ namespace Lab
                 if (usedH + hh > avail) break;
                 if (i == Chem.Logs.Count - 1)
                 {
-                    using (SolidBrush b = new SolidBrush(e.Warn ? Theme.Amber : Color.FromArgb(180, 69, 214, 196)))
+                    using (SolidBrush b = new SolidBrush(e.Warn ? Theme.Amber : Theme.CA(180, 69, 214, 196)))
                         g.FillEllipse(b, x + 2, y + 7, 4, 4);
                 }
                 else
                 {
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(90, 255, 255, 255)))
+                    using (SolidBrush b = new SolidBrush(Theme.CA(90, 255, 255, 255)))
                         g.FillEllipse(b, x + 2, y + 7, 4, 4);
                 }
-                Gfx.Txt(g, time, Theme.M10, Color.FromArgb(72, 255, 255, 255), x, y + 1);
-                Gfx.Wrap(g, e.Text, Theme.F11, Color.FromArgb(195, 207, 223), textX, y, textW, 4);
+                Gfx.Txt(g, time, Theme.M10, Theme.CA(72, 255, 255, 255), x, y + 1);
+                Gfx.Wrap(g, e.Text, Theme.F11, Theme.C(195, 207, 223), textX, y, textW, 4);
                 y += hh + 6;
                 usedH += hh + 6;
             }
 
             // 底部操作提示
             float tipTop = r.Bottom - 92;
-            using (Pen pen = new Pen(Color.FromArgb(18, 255, 255, 255)))
+            using (Pen pen = new Pen(Theme.CA(18, 255, 255, 255)))
             {
                 pen.DashStyle = DashStyle.Dash;
                 g.DrawLine(pen, x, tipTop, x + w, tipTop);
             }
-            Gfx.Txt(g, "操作提示", Theme.F9, Color.FromArgb(150, 69, 214, 196), x, tipTop + 9);
+            Gfx.Txt(g, "操作提示", Theme.F9, Theme.CA(150, 69, 214, 196), x, tipTop + 9);
             Gfx.Wrap(g, "指示剂会改变溶液颜色，但不改变液位与温度；温度会随时间自然回落到室温。",
-                Theme.F10, Color.FromArgb(112, 138, 158, 180), x, tipTop + 26, w, 3);
+                Theme.F10, Theme.CA(112, 138, 158, 180), x, tipTop + 26, w, 3);
         }
     }
 }

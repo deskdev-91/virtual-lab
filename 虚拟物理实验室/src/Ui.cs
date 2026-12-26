@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -10,18 +10,23 @@ namespace Lab
 {
     static class Theme
     {
-        public static readonly Color BgTop = Color.FromArgb(11, 17, 30);
-        public static readonly Color BgBottom = Color.FromArgb(7, 12, 20);
-        public static readonly Color Text = Color.FromArgb(233, 239, 248);
-        public static readonly Color Dim = Color.FromArgb(138, 154, 178);
-        public static readonly Color Dim2 = Color.FromArgb(165, 183, 203);
-        public static readonly Color Cyan = Color.FromArgb(69, 214, 196);
-        public static readonly Color Mint = Color.FromArgb(125, 240, 224);
-        public static readonly Color Amber = Color.FromArgb(242, 169, 59);
-        public static readonly Color Pink = Color.FromArgb(226, 100, 140);
-        public static readonly Color Violet = Color.FromArgb(139, 124, 246);
-        public static readonly Color Line = Color.FromArgb(24, 255, 255, 255);
-        public static readonly Color White = Color.White;
+        // 所有颜色都经过皮肤映射：默认肤原样返回，浅色肤做明暗翻转
+        public static Color C(int r, int g, int b) { return SkinMap.Map(Skins.Cur, Color.FromArgb(r, g, b)); }
+        public static Color CA(int a, int r, int g, int b) { return Color.FromArgb(a, SkinMap.Map(Skins.Cur, Color.FromArgb(r, g, b))); }
+        public static Color Cr(Color c) { return SkinMap.Map(Skins.Cur, c); }
+
+        public static Color BgTop { get { return C(11, 17, 30); } }
+        public static Color BgBottom { get { return C(7, 12, 20); } }
+        public static Color Text { get { return C(233, 239, 248); } }
+        public static Color Dim { get { return C(138, 154, 178); } }
+        public static Color Dim2 { get { return C(165, 183, 203); } }
+        public static Color Cyan { get { return C(69, 214, 196); } }
+        public static Color Mint { get { return C(125, 240, 224); } }
+        public static Color Amber { get { return C(242, 169, 59); } }
+        public static Color Pink { get { return C(226, 100, 140); } }
+        public static Color Violet { get { return C(139, 124, 246); } }
+        public static Color Line { get { return CA(24, 255, 255, 255); } }
+        public static Color White { get { return C(255, 255, 255); } }
 
         public static readonly Font F9 = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Regular, GraphicsUnit.Pixel);
         public static readonly Font F10 = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Regular, GraphicsUnit.Pixel);
@@ -209,7 +214,7 @@ namespace Lab
 #else
         public const string Mode = "both";
 #endif
-        public const string Ver = "1.4.0";
+        public const string Ver = "1.5.0";
         public static string Title
         {
             get { return Mode == "chem" ? "虚拟化学实验室" : Mode == "phys" ? "虚拟物理实验室" : "虚拟实验室"; }
@@ -273,6 +278,8 @@ namespace Lab
             timer = new Timer();
             timer.Interval = 16;
             Store.LoadAll();
+            Skins.Load();
+            BackColor = Theme.BgBottom;
             timer.Tick += OnTick;
             sw.Start();
             timer.Start();
@@ -315,6 +322,7 @@ namespace Lab
             else if (View == "chem") DrawChem(g);
             else DrawPhys(g);
             if (edOpen) DrawEditor(g);
+            if (uiOpen) DrawUiLib(g);
         }
 
         void DrawBg(Graphics g)
@@ -327,7 +335,7 @@ namespace Lab
             DrawGlow(g, new RectangleF(W - 780, -460, 1050, 820), Theme.Violet, 30);
             DrawGlow(g, new RectangleF(W / 2f - 460, H - 300, 920, 520), Theme.Amber, 10);
 
-            using (Pen p = new Pen(Color.FromArgb(7, 255, 255, 255), 1f))
+            using (Pen p = new Pen(Theme.CA(7, 255, 255, 255), 1f))
             {
                 for (int x = 0; x < W; x += 46) g.DrawLine(p, x, 72, x, H);
                 for (int y = 72; y < H; y += 46) g.DrawLine(p, 0, y, W, y);
@@ -352,7 +360,7 @@ namespace Lab
         void DrawHeader(Graphics g)
         {
             // 底板
-            using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(0, 0, W, 72), Color.FromArgb(240, 10, 16, 27), Color.FromArgb(190, 10, 16, 27), LinearGradientMode.Vertical))
+            using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(0, 0, W, 72), Theme.CA(240, 10, 16, 27), Theme.CA(190, 10, 16, 27), LinearGradientMode.Vertical))
                 g.FillRectangle(b, 0, 0, W, 72);
             using (Pen p = new Pen(Theme.Line)) g.DrawLine(p, 0, 71.5f, W, 71.5f);
 
@@ -360,9 +368,9 @@ namespace Lab
             RectangleF mark = new RectangleF(24, 17, 38, 38);
             using (GraphicsPath p = Gfx.Round(mark, 12))
             {
-                using (LinearGradientBrush b = new LinearGradientBrush(mark, Color.FromArgb(64, 69, 214, 196), Color.FromArgb(64, 139, 124, 246), 45f))
+                using (LinearGradientBrush b = new LinearGradientBrush(mark, Theme.CA(64, 69, 214, 196), Theme.CA(64, 139, 124, 246), 45f))
                     g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(90, 69, 214, 196), 1.2f)) g.DrawPath(pen, p);
+                using (Pen pen = new Pen(Theme.CA(90, 69, 214, 196), 1.2f)) g.DrawPath(pen, p);
             }
             using (Pen pen = new Pen(Theme.Mint, 1.6f))
             {
@@ -394,7 +402,7 @@ namespace Lab
                 RectangleF box = new RectangleF((W - boxW) / 2f, 16, boxW, 40);
                 using (GraphicsPath p = Gfx.Round(box, 12))
                 {
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(12, 255, 255, 255))) g.FillPath(b, p);
+                    using (SolidBrush b = new SolidBrush(Theme.CA(12, 255, 255, 255))) g.FillPath(b, p);
                     using (Pen pen = new Pen(Theme.Line)) g.DrawPath(pen, p);
                 }
                 ChemTabR = new RectangleF(box.X + 4, box.Y + 4, tabW, tabH);
@@ -413,11 +421,15 @@ namespace Lab
                 RectangleF pill = new RectangleF((W - pw) / 2f, 17, pw, 38);
                 using (GraphicsPath p = Gfx.Round(pill, 11))
                 {
-                    using (LinearGradientBrush b = new LinearGradientBrush(pill, Color.FromArgb(87, 227, 208), Color.FromArgb(62, 198, 180), 45f))
+                    using (LinearGradientBrush b = new LinearGradientBrush(pill, Theme.C(87, 227, 208), Theme.C(62, 198, 180), 45f))
                         g.FillPath(b, p);
                 }
-                Gfx.TxtC(g, lb, Theme.F13B, Color.FromArgb(4, 18, 15), pill.X + pw / 2f, pill.Y + 11);
+                Gfx.TxtC(g, lb, Theme.F13B, Theme.C(4, 18, 15), pill.X + pw / 2f, pill.Y + 11);
             }
+
+            // 界面库入口
+            UiLibR = new RectangleF(W - 386, 17, 126, 38);
+            DrawUiTab(g, UiLibR);
 
             // 空白实验台入口
             BenchR = new RectangleF(W - 246, 17, 126, 38);
@@ -443,7 +455,7 @@ namespace Lab
             if (!hover) return;
             using (GraphicsPath p = Gfx.Round(r, 9))
             {
-                using (SolidBrush b = new SolidBrush(close ? Color.FromArgb(70, 226, 100, 140) : Color.FromArgb(26, 255, 255, 255)))
+                using (SolidBrush b = new SolidBrush(close ? Theme.CA(70, 226, 100, 140) : Theme.CA(26, 255, 255, 255)))
                     g.FillPath(b, p);
             }
         }
@@ -455,17 +467,17 @@ namespace Lab
             {
                 using (GraphicsPath p = Gfx.Round(r, 9))
                 {
-                    using (LinearGradientBrush b = new LinearGradientBrush(r, Color.FromArgb(87, 227, 208), Color.FromArgb(62, 198, 180), 45f))
+                    using (LinearGradientBrush b = new LinearGradientBrush(r, Theme.C(87, 227, 208), Theme.C(62, 198, 180), 45f))
                         g.FillPath(b, p);
                 }
-                Gfx.TxtC(g, text, Theme.F13B, Color.FromArgb(4, 18, 15), r.X + r.Width / 2f, r.Y + 11);
+                Gfx.TxtC(g, text, Theme.F13B, Theme.C(4, 18, 15), r.X + r.Width / 2f, r.Y + 11);
             }
             else
             {
                 if (hover)
                 {
                     using (GraphicsPath p = Gfx.Round(r, 9))
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(16, 255, 255, 255))) g.FillPath(b, p);
+                    using (SolidBrush b = new SolidBrush(Theme.CA(16, 255, 255, 255))) g.FillPath(b, p);
                 }
                 Gfx.TxtC(g, text, Theme.F13, hover ? Theme.Text : Theme.Dim, r.X + r.Width / 2f, r.Y + 11);
             }
@@ -479,21 +491,21 @@ namespace Lab
             {
                 using (GraphicsPath p = Gfx.Round(r, 9))
                 {
-                    using (LinearGradientBrush b = new LinearGradientBrush(r, Color.FromArgb(240, 178, 96), Color.FromArgb(214, 138, 58), 45f))
+                    using (LinearGradientBrush b = new LinearGradientBrush(r, Theme.C(240, 178, 96), Theme.C(214, 138, 58), 45f))
                         g.FillPath(b, p);
                 }
-                Gfx.TxtC(g, "空白实验台", Theme.F13B, Color.FromArgb(24, 14, 4), r.X + r.Width / 2f, r.Y + 11);
+                Gfx.TxtC(g, "空白实验台", Theme.F13B, Theme.C(24, 14, 4), r.X + r.Width / 2f, r.Y + 11);
             }
             else
             {
                 using (GraphicsPath p = Gfx.Round(r, 9))
                 {
-                    using (SolidBrush b = new SolidBrush(hover ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(16, 255, 255, 255)))
+                    using (SolidBrush b = new SolidBrush(hover ? Theme.CA(34, 255, 255, 255) : Theme.CA(16, 255, 255, 255)))
                         g.FillPath(b, p);
-                    using (Pen pen = new Pen(hover ? Color.FromArgb(110, 240, 178, 96) : Color.FromArgb(40, 240, 178, 96), 1f))
+                    using (Pen pen = new Pen(hover ? Theme.CA(110, 240, 178, 96) : Theme.CA(40, 240, 178, 96), 1f))
                         g.DrawPath(pen, p);
                 }
-                Gfx.TxtC(g, "空白实验台", Theme.F13, hover ? Color.FromArgb(240, 200, 140) : Color.FromArgb(190, 206, 222, 238), r.X + r.Width / 2f, r.Y + 11);
+                Gfx.TxtC(g, "空白实验台", Theme.F13, hover ? Theme.C(240, 200, 140) : Theme.CA(190, 206, 222, 238), r.X + r.Width / 2f, r.Y + 11);
             }
             AddHit(r, "bench|toggle");
         }
@@ -504,6 +516,11 @@ namespace Lab
             string kind = parts[0];
             string arg = parts.Length > 1 ? parts[1] : "";
             if (kind == "tab") { View = arg; Phys.Running = true; }
+            else if (kind == "uitoggle") ToggleUiLib();
+            else if (kind == "uiclose") uiOpen = false;
+            else if (kind == "uisave") { Skins.Save(); uiOpen = false; }
+            else if (kind == "uireset") ApplySkin(0);
+            else if (kind == "ui") ApplySkin(int.Parse(arg));
             else if (kind == "bench") BenchToggle();
             else if (kind == "bplace") { if (!BenchOn) BenchOn = true; BenchPlace(arg); }
             else if (kind == "bfill") BenchFill();
@@ -546,11 +563,13 @@ namespace Lab
         {
             base.OnMouseDown(e);
             mouse = e.Location;
+            if (uiOpen) { UiMouseDown(e.Location); return; }
             if (edOpen) { HandleEditorClick(e.Location); return; }
             if (CloseR.Contains(e.Location)) { Close(); return; }
             if (MinR.Contains(e.Location)) { WindowState = FormWindowState.Minimized; return; }
             if (ChemTabR.Contains(e.Location)) { DoAction("tab|chem"); return; }
             if (PhysTabR.Contains(e.Location)) { DoAction("tab|phys"); return; }
+            if (UiLibR.Contains(e.Location)) { DoAction("uitoggle|open"); return; }
             if (BenchR.Contains(e.Location)) { DoAction("bench|toggle"); return; }
             if (e.Y < 72)
             {
@@ -637,6 +656,11 @@ namespace Lab
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (uiOpen)
+            {
+                if (keyData == Keys.Escape) { uiOpen = false; Invalidate(); return true; }
+                return base.ProcessCmdKey(ref msg, keyData);
+            }
             if (keyData == Keys.Escape)
             {
                 if (WindowState == FormWindowState.Maximized) { WindowState = FormWindowState.Normal; return true; }
@@ -654,6 +678,7 @@ namespace Lab
                 return base.ProcessCmdKey(ref msg, keyData);
             }
             if (keyData == Keys.B) { BenchToggle(); return true; }
+            if (keyData == Keys.U) { ToggleUiLib(); return true; }
             if (keyData == Keys.D1 && Build.Mode == "both") { DoAction("tab|chem"); return true; }
             if (keyData == Keys.D2 && Build.Mode == "both") { DoAction("tab|phys"); return true; }
             if (keyData == Keys.Space) { if (View == "phys") { DoAction("play"); return true; } }
@@ -667,18 +692,18 @@ namespace Lab
         {
             using (GraphicsPath p = Gfx.Round(r, 16))
             {
-                using (LinearGradientBrush b = new LinearGradientBrush(r, Color.FromArgb(18, 255, 255, 255), Color.FromArgb(8, 255, 255, 255), LinearGradientMode.Vertical))
+                using (LinearGradientBrush b = new LinearGradientBrush(r, Theme.CA(18, 255, 255, 255), Theme.CA(8, 255, 255, 255), LinearGradientMode.Vertical))
                     g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(26, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                using (Pen pen = new Pen(Theme.CA(26, 255, 255, 255), 1f)) g.DrawPath(pen, p);
             }
         }
 
         public static void PanelHeader(Graphics g, RectangleF r, string title, string hint)
         {
-            Gfx.Txt(g, title, Theme.F12B, Color.FromArgb(205, 214, 230), r.X + 16, r.Y + 15);
+            Gfx.Txt(g, title, Theme.F12B, Theme.C(205, 214, 230), r.X + 16, r.Y + 15);
             if (!string.IsNullOrEmpty(hint))
                 Gfx.TxtR(g, hint, Theme.F9, Theme.Dim, r.Right - 16, r.Y + 16);
-            using (Pen p = new Pen(Color.FromArgb(14, 255, 255, 255)))
+            using (Pen p = new Pen(Theme.CA(14, 255, 255, 255)))
                 g.DrawLine(p, r.X + 1, r.Y + 42, r.Right - 1, r.Y + 42);
         }
 
@@ -688,18 +713,18 @@ namespace Lab
             {
                 if (primary)
                 {
-                    using (LinearGradientBrush b = new LinearGradientBrush(r, Color.FromArgb(87, 227, 208), Color.FromArgb(62, 198, 180), 45f))
+                    using (LinearGradientBrush b = new LinearGradientBrush(r, Theme.C(87, 227, 208), Theme.C(62, 198, 180), 45f))
                         g.FillPath(b, p);
                 }
                 else
                 {
-                    using (SolidBrush b = new SolidBrush(hover ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255)))
+                    using (SolidBrush b = new SolidBrush(hover ? Theme.CA(26, 255, 255, 255) : Theme.CA(14, 255, 255, 255)))
                         g.FillPath(b, p);
-                    using (Pen pen = new Pen(hover ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(34, 255, 255, 255), 1f))
+                    using (Pen pen = new Pen(hover ? Theme.CA(60, 255, 255, 255) : Theme.CA(34, 255, 255, 255), 1f))
                         g.DrawPath(pen, p);
                 }
             }
-            Color tc = primary ? Color.FromArgb(4, 18, 15) : Color.FromArgb(215, 226, 239);
+            Color tc = primary ? Theme.C(4, 18, 15) : Theme.C(215, 226, 239);
             Gfx.TxtC(g, text, f, tc, r.X + r.Width / 2f, r.Y + (r.Height - 15f) / 2f);
         }
 
@@ -707,6 +732,23 @@ namespace Lab
         {
             shotMode = true;
             timer.Stop();
+            if (mode == "ui" || mode.StartsWith("ui-"))
+            {
+                int k = 0;
+                if (mode.Length > 3) int.TryParse(mode.Substring(3), out k);
+                ApplySkin(k);
+                uiOpen = true;
+                return;
+            }
+            if (mode.StartsWith("skin-"))
+            {
+                string[] sp = mode.Split('-');
+                int k = 0;
+                if (sp.Length > 1) int.TryParse(sp[1], out k);
+                ApplySkin(k);
+                bool lightBench = sp.Length > 2 && sp[2] == "bench";
+                mode = lightBench ? "bench-fill" : (Build.Mode == "phys" ? "phys-circuit" : "chem-demo");
+            }
             if (mode == "bench" || mode == "bench-fill" || mode.StartsWith("bench-"))
             {
                 BenchOn = true;

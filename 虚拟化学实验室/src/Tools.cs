@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -106,7 +106,7 @@ namespace Lab
             RectangleF r = new RectangleF(x, y, w, 22);
             using (GraphicsPath p = Gfx.Round(r, 11))
             {
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(150, 12, 18, 28))) g.FillPath(b, p);
+                using (SolidBrush b = new SolidBrush(Theme.CA(150, 12, 18, 28))) g.FillPath(b, p);
                 using (Pen pen = new Pen(Color.FromArgb(90, c), 1f)) g.DrawPath(pen, p);
             }
             Gfx.Txt(g, s, Theme.F9, c, r.X + 10, r.Y + 5);
@@ -119,7 +119,7 @@ namespace Lab
             if (ToolRuler)
             {
                 float x0 = cv.X + 26, x1 = cv.Right - 26, y = cv.Bottom + 6;
-                using (Pen pen = new Pen(Color.FromArgb(140, 125, 240, 224), 1f))
+                using (Pen pen = new Pen(Theme.CA(140, 125, 240, 224), 1f))
                 {
                     g.DrawLine(pen, x0, y, x1, y);
                     int n = (int)((x1 - x0) / 37.8f);
@@ -128,7 +128,7 @@ namespace Lab
                         float px = x0 + i * 37.8f;
                         bool big = i % 5 == 0;
                         g.DrawLine(pen, px, y, px, y - (big ? 9 : 5));
-                        if (big) Gfx.TxtC(g, i + "cm", Theme.F9, Color.FromArgb(140, 170, 220, 232), px, y + 1);
+                        if (big) Gfx.TxtC(g, i + "cm", Theme.F9, Theme.CA(140, 170, 220, 232), px, y + 1);
                     }
                 }
             }
@@ -136,7 +136,7 @@ namespace Lab
             float cy = cv.Bottom + 24, cx = cv.X + 26;
             if (ToolStop || stopRun) cx = Chip(g, cx, cy, "秒表 " + stopT.ToString("0.00") + " s", Theme.Mint);
             if (ToolForce) cx = Chip(g, cx, cy, "测力计 " + ForceValue(), Theme.Amber);
-            if (recs.Count > 0) cx = Chip(g, cx, cy, "已记录 " + recs.Count + " 条", Color.FromArgb(160, 200, 220, 236));
+            if (recs.Count > 0) cx = Chip(g, cx, cy, "已记录 " + recs.Count + " 条", Theme.CA(160, 200, 220, 236));
 
             if (tipT > 0 && toolTip.Length > 0)
             {
@@ -152,11 +152,11 @@ namespace Lab
                 RectangleF r = new RectangleF(cv.X + 18, cv.Bottom - 34 - h, 300, h);
                 using (GraphicsPath p = Gfx.Round(r, 10))
                 {
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(110, 12, 18, 28))) g.FillPath(b, p);
+                    using (SolidBrush b = new SolidBrush(Theme.CA(110, 12, 18, 28))) g.FillPath(b, p);
                 }
-                Gfx.Txt(g, "数据记录 " + recs.Count + " 条", Theme.F9, Color.FromArgb(160, 160, 210, 235), r.X + 10, r.Y + 5);
+                Gfx.Txt(g, "数据记录 " + recs.Count + " 条", Theme.F9, Theme.CA(160, 160, 210, 235), r.X + 10, r.Y + 5);
                 for (int i = 0; i < n; i++)
-                    Gfx.Txt(g, recs[recs.Count - n + i], Theme.F9, Color.FromArgb(175, 200, 220, 236), r.X + 10, r.Y + 22 + i * 16);
+                    Gfx.Txt(g, recs[recs.Count - n + i], Theme.F9, Theme.CA(175, 200, 220, 236), r.X + 10, r.Y + 22 + i * 16);
             }
         }
     }
