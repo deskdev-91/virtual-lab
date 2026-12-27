@@ -214,7 +214,7 @@ namespace Lab
 #else
         public const string Mode = "both";
 #endif
-        public const string Ver = "1.5.0";
+        public const string Ver = "1.6.0";
         public static string Title
         {
             get { return Mode == "chem" ? "虚拟化学实验室" : Mode == "phys" ? "虚拟物理实验室" : "虚拟实验室"; }
@@ -318,7 +318,8 @@ namespace Lab
             sliders.Clear();
             DrawBg(g);
             DrawHeader(g);
-            if (BenchOn) DrawBench(g);
+            if (bookOpen) DrawBook(g);
+            else if (BenchOn) DrawBench(g);
             else if (View == "chem") DrawChem(g);
             else DrawPhys(g);
             if (edOpen) DrawEditor(g);
@@ -427,6 +428,10 @@ namespace Lab
                 Gfx.TxtC(g, lb, Theme.F13B, Theme.C(4, 18, 15), pill.X + pw / 2f, pill.Y + 11);
             }
 
+            // 教材入口
+            BookBtnR = new RectangleF(W - 500, 17, 104, 38);
+            DrawBookTab(g, BookBtnR);
+
             // 界面库入口
             UiLibR = new RectangleF(W - 386, 17, 126, 38);
             DrawUiTab(g, UiLibR);
@@ -516,6 +521,7 @@ namespace Lab
             string kind = parts[0];
             string arg = parts.Length > 1 ? parts[1] : "";
             if (kind == "tab") { View = arg; Phys.Running = true; }
+            else if (kind == "book") { if (arg == "load") LoadLesson(); else if (arg == "close") bookOpen = false; else ToggleBook(); }
             else if (kind == "uitoggle") ToggleUiLib();
             else if (kind == "uiclose") uiOpen = false;
             else if (kind == "uisave") { Skins.Save(); uiOpen = false; }
@@ -569,6 +575,8 @@ namespace Lab
             if (MinR.Contains(e.Location)) { WindowState = FormWindowState.Minimized; return; }
             if (ChemTabR.Contains(e.Location)) { DoAction("tab|chem"); return; }
             if (PhysTabR.Contains(e.Location)) { DoAction("tab|phys"); return; }
+            if (BookBtnR.Contains(e.Location)) { ToggleBook(); return; }
+            if (bookOpen) { BookMouseDown(e.Location); return; }
             if (UiLibR.Contains(e.Location)) { DoAction("uitoggle|open"); return; }
             if (BenchR.Contains(e.Location)) { DoAction("bench|toggle"); return; }
             if (e.Y < 72)
@@ -661,6 +669,13 @@ namespace Lab
                 if (keyData == Keys.Escape) { uiOpen = false; Invalidate(); return true; }
                 return base.ProcessCmdKey(ref msg, keyData);
             }
+            if (bookOpen)
+            {
+                if (keyData == Keys.Escape) { bookOpen = false; Invalidate(); return true; }
+                if (keyData == Keys.Up) { bookSel = Math.Max(0, bookSel - 1); bookTextScroll = 0; Invalidate(); return true; }
+                if (keyData == Keys.Down) { bookSel = Math.Min(bookVis.Count - 1, bookSel + 1); bookTextScroll = 0; Invalidate(); return true; }
+                return base.ProcessCmdKey(ref msg, keyData);
+            }
             if (keyData == Keys.Escape)
             {
                 if (WindowState == FormWindowState.Maximized) { WindowState = FormWindowState.Normal; return true; }
@@ -678,6 +693,7 @@ namespace Lab
                 return base.ProcessCmdKey(ref msg, keyData);
             }
             if (keyData == Keys.B) { BenchToggle(); return true; }
+            if (keyData == Keys.L) { ToggleBook(); return true; }
             if (keyData == Keys.U) { ToggleUiLib(); return true; }
             if (keyData == Keys.D1 && Build.Mode == "both") { DoAction("tab|chem"); return true; }
             if (keyData == Keys.D2 && Build.Mode == "both") { DoAction("tab|phys"); return true; }
@@ -732,6 +748,27 @@ namespace Lab
         {
             shotMode = true;
             timer.Stop();
+            if (mode.StartsWith("bookload-"))
+            {
+                int k = 0;
+                int.TryParse(mode.Substring(9), out k);
+                if (!bookOpen) ToggleBook();
+                if (k >= 0 && k < bookVis.Count) bookSel = k;
+                LoadLesson();
+                return;
+            }
+            if (mode == "book" || mode.StartsWith("book-"))
+            {
+                if (bookOpen) bookOpen = false;
+                ToggleBook();
+                if (mode.StartsWith("book-"))
+                {
+                    int k = 0;
+                    int.TryParse(mode.Substring(5), out k);
+                    if (k >= 0 && k < bookVis.Count) bookSel = k;
+                }
+                return;
+            }
             if (mode == "ui" || mode.StartsWith("ui-"))
             {
                 int k = 0;

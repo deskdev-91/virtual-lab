@@ -1,8 +1,8 @@
-# 虚拟实验室 · Virtual Lab
+﻿# 虚拟实验室 · Virtual Lab
 
 C# WinForms + GDI+ 全自绘的虚拟实验室，**一套源码编译出两个独立 exe**：化学实验台与物理实验台。纯本地、不联网、不写注册表，Windows 自带 .NET Framework 4.x 即可运行。
 
-当前版本：**v1.5.0**
+当前版本：**v1.6.0**
 
 | | 化学版 | 物理版 |
 |---|---|---|
@@ -11,6 +11,24 @@ C# WinForms + GDI+ 全自绘的虚拟实验室，**一套源码编译出两个�
 | 编译开关 | `/define:CHEM_ONLY` | `/define:PHYS_ONLY` |
 | 说明 | [README](虚拟化学实验室/README.md) | [README](虚拟物理实验室/README.md) |
 | 直接下载 | [zip](虚拟化学实验室.zip) | [zip](虚拟物理实验室.zip) |
+
+## 实验教材（V1.6 新增 · 两个 exe 都有 · 点一条就能一键做这个实验）
+
+顶栏「教材」或按 **L**：左侧是按章排好的实验目录，右侧是六块齐全的讲义（实验目的 / 原理·公式 / 实验器材 / 实验步骤 / 现象与结论 / 注意），底部「载入到实验台」一键把实验摆好。
+
+| 版本 | 教材条目 | 分章 |
+|---|---|---|
+| 化学版 | 19 个 | 酸碱盐与中和、气体制取与检验、金属活动性与置换、离子检验与复分解 |
+| 物理版 | 13 个 | 力与运动、电与磁、光与波 |
+| 合集版 | 32 个 | 两套合并 |
+
+- **化学载入**：自动清空烧杯，按讲义顺序加试剂，反应当场发生，右侧记录写出方程式与现象（例：氯离子的检验 → 加 NaCl 与 AgNO₃ → 白色 AgCl 沉淀）
+- **物理载入**：自动切模块并设好讲义里的参数（摆长、初速、电阻、焦距、磁感应强度…），串联/并联也自动接对
+- 为教材同步扩充化学库：**18 种试剂 · 29 组反应**（新增稀硫酸、氯化钡溶液、大理石；新增制氢、SO₄²⁻ 检验、CO₂ 制法、大理石遇硫酸变慢、中和、石蕊/酚酞变色等 10 组反应）
+
+![实验教材-化学](虚拟化学实验室/preview/32-教材-化学.png)
+
+![实验教材-物理](虚拟物理实验室/preview/33-教材-物理.png)
 
 ## 界面库（V1.5 新增 · 点一下就加载一整套 UI · 两个 exe 都有）
 
@@ -81,14 +99,14 @@ C# WinForms + GDI+ 全自绘的虚拟实验室，**一套源码编译出两个�
 虚拟物理实验室.zip  物理版整包
 ```
 
-两版 `src` 内容一致（Ui.cs / Chem.cs / Physics.cs / PhysicsExtra.cs / Custom.cs / Tools.cs / Bench.cs），靠编译开关裁剪界面模块。
+两版 `src` 内容一致（Ui.cs / Chem.cs / Physics.cs / PhysicsExtra.cs / Custom.cs / Tools.cs / Bench.cs / Skin.cs / SkinUi.cs / Textbook.cs），靠编译开关裁剪界面模块。
 
 ## 编译
 
 ```
 C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /codepage:65001 ^
   /optimize+ /define:CHEM_ONLY /win32icon:app.ico /out:虚拟化学实验室.exe ^
-  src\Ui.cs src\Chem.cs src\Physics.cs src\PhysicsExtra.cs src\Custom.cs src\Tools.cs src\Bench.cs
+  src\Ui.cs src\Chem.cs src\Physics.cs src\PhysicsExtra.cs src\Custom.cs src\Tools.cs src\Bench.cs src\Skin.cs src\SkinUi.cs src\Textbook.cs
 ```
 
 把 `/define:CHEM_ONLY` 换成 `/define:PHYS_ONLY` 即为物理版，或直接双击各目录下的一键编译 bat。

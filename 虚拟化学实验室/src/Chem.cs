@@ -61,7 +61,10 @@ namespace Lab
             new Reagent("fe","铁粉","Fe","#7D828A",true),
             new Reagent("zn","锌粒","Zn","#A9AEB6",true),
             new Reagent("mno2","二氧化锰","MnO₂","#33383F",true),
-            new Reagent("cao","生石灰","CaO","#E9E6DE",true)
+            new Reagent("cao","生石灰","CaO","#E9E6DE",true),
+            new Reagent("h2so4","稀硫酸","H₂SO₄","#D8E7EE",false),
+            new Reagent("bacl2","氯化钡溶液","BaCl₂","#D9E4EA",false),
+            new Reagent("caco3","大理石","CaCO₃","#E6E2D8",true)
         };
 
         public static List<Reaction> Reactions = new List<Reaction> {
@@ -83,7 +86,18 @@ namespace Lab
             new Reaction{ A="caoh2",B="na2co3", Eq="Ca(OH)₂ + Na₂CO₃ = CaCO₃↓ + 2NaOH", Note="出现白色沉淀，溶液由澄清变浑浊", Precip=.5f, PrecipHex="#F2F5F6", Rgb=new int[]{228,236,238} },
             new Reaction{ A="h2o2",B="mno2", Eq="2H₂O₂ --MnO₂--> 2H₂O + O₂↑", Note="剧烈冒泡，二氧化锰作催化剂且质量不变；带火星木条可复燃", Bub=1f, Gas="O₂", Rgb=new int[]{214,232,240} },
             new Reaction{ A="cao",B="h2o", Eq="CaO + H₂O = Ca(OH)₂", Note="放出大量热，水剧烈沸腾并产生白雾，溶液变浑浊（石灰乳）", Temp=52, Steam=.9f, Dissolve="cao", Rgb=new int[]{228,232,230} },
-            new Reaction{ A="caoh2",B="h2o2", Eq="—", Note="两者混合未见明显现象", None=true }
+            new Reaction{ A="caoh2",B="h2o2", Eq="—", Note="两者混合未见明显现象", None=true },
+            // ---- V1.6 新增 10 组：教材里的经典实验 ----
+            new Reaction{ A="h2so4",B="zn", Eq="Zn + H₂SO₄ = ZnSO₄ + H₂↑", Note="锌粒表面均匀冒气泡，锌粒逐渐溶解，是实验室制氢的常用方法", Bub=.62f, Gas="H₂", Dissolve="zn" },
+            new Reaction{ A="h2so4",B="fe", Eq="Fe + H₂SO₄ = FeSO₄ + H₂↑", Note="铁粉溶解并放出气泡，溶液变为浅绿色（Fe²⁺）", Bub=.5f, Gas="H₂", Dissolve="fe", Rgb=new int[]{96,158,124} },
+            new Reaction{ A="h2so4",B="bacl2", Eq="H₂SO₄ + BaCl₂ = BaSO₄↓ + 2HCl", Note="立即生成不溶于稀硝酸的白色沉淀，是检验 SO₄²⁻ 的特征反应", Precip=.6f, PrecipHex="#F4F7F9" },
+            new Reaction{ A="bacl2",B="na2co3", Eq="BaCl₂ + Na₂CO₃ = BaCO₃↓ + 2NaCl", Note="出现白色沉淀，但沉淀能溶于稀盐酸（与硫酸钡的区别）", Precip=.5f, PrecipHex="#EFF2F0" },
+            new Reaction{ A="caco3",B="hcl", Eq="CaCO₃ + 2HCl = CaCl₂ + H₂O + CO₂↑", Note="大理石表面剧烈冒泡并逐渐溶解，是实验室制二氧化碳的方法", Bub=.95f, Gas="CO₂", Dissolve="caco3" },
+            new Reaction{ A="caco3",B="h2so4", Eq="CaCO₃ + H₂SO₄ = CaSO₄ + H₂O + CO₂↑", Note="反应很快变慢：生成的硫酸钙微溶，覆盖在大理石表面阻止反应继续", Bub=.25f, Gas="CO₂", Precip=.35f, PrecipHex="#EDEEEA" },
+            new Reaction{ A="h2so4",B="naoh", Eq="H₂SO₄ + 2NaOH = Na₂SO₄ + 2H₂O", Note="酸碱中和，无明显现象，温度升高；可借酚酞判断终点", Temp=15 },
+            new Reaction{ A="litmus",B="naoh", Eq="—", Note="紫色石蕊遇碱变蓝", Rgb=new int[]{74,112,172} },
+            new Reaction{ A="hcl",B="litmus", Eq="—", Note="紫色石蕊遇酸变红", Rgb=new int[]{192,88,74} },
+            new Reaction{ A="naoh",B="phenol", Eq="—", Note="无色酚酞遇碱变红，是检验碱的常用指示剂", Rgb=new int[]{214,110,140} }
         };
 
         public List<string> Contents = new List<string>();
